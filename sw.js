@@ -1,5 +1,5 @@
 // Offline support: on the first visit every file of the game is cached, so it plays with no connection afterwards.
-const CACHE = 'mgwt-a9c84e326b';
+const CACHE = 'mgwt-5476f05696';
 const FILES = [
   "course.js",
   "fonts.css",

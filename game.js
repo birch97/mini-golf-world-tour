@@ -83,7 +83,10 @@ TX.brick = ctex(256, 128, (g, w, h) => { g.fillStyle = '#d9c7a8'; g.fillRect(0, 
 TX.gilded = ctex(256, 64, (g, w, h) => { g.fillStyle = '#4a2c18'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 64) { g.fillStyle = '#2f4a3a'; g.fillRect(x + 6, 8, 52, h - 16); g.strokeStyle = '#e2b93b'; g.lineWidth = 3; g.strokeRect(x + 6, 8, 52, h - 16); g.strokeRect(x + 14, 16, 36, h - 32); } g.fillStyle = '#e2b93b'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); });
 TX.hedge = ctex(128, 128, (g, w, h) => { g.fillStyle = '#21402a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = `hsl(${105 + rnd() * 30},${35 + rnd() * 25}%,${16 + rnd() * 22}%)`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 2 + rnd() * 3, 1 + rnd() * 2, rnd() * 3, 0, 7); g.fill(); } });
 TX.poly = ctex(256, 256, (g, w, h) => { g.fillStyle = '#f2ede2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2f5a45'; for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { g.lineWidth = 6; g.strokeRect(x + 6, y + 6, 52, 52); g.fillStyle = '#2f5a45'; g.fillRect(x + 22, y + 22, 20, 20); g.fillStyle = '#c98e86'; g.fillRect(x + 27, y + 27, 10, 10); g.lineWidth = 2; g.strokeRect(x + 14, y + 14, 36, 36); } speckle(g, w, h, 1200, ['rgba(0,0,0,.04)'], 1, 2); });
-TX.bands = ctex(64, 256, (g, w, h) => { for (let y = 0; y < h; y += 32) { g.fillStyle = (y / 32) % 2 ? '#2b2a28' : '#efe9dc'; g.fillRect(0, y, w, 32); } speckle(g, w, h, 600, ['rgba(128,128,128,.12)'], 1, 2); });
+TX.bands = ctex(128, 256, (g, w, h) => { // Sienese marble courses: wide white, narrower green-black, with block joints and veining
+  for (let y = 0, r = 0; y < h; y += 64, r++) { g.fillStyle = '#ece6d8'; g.fillRect(0, y, w, 40); g.fillStyle = '#383f3c'; g.fillRect(0, y + 40, w, 24);
+    g.fillStyle = 'rgba(90,80,64,.35)'; for (let x = (r % 2) * 32; x < w; x += 64) { g.fillRect(x, y, 1.5, 40); g.fillRect(x + 32, y + 40, 1.5, 24); } g.fillRect(0, y + 39, w, 1.5); g.fillRect(0, y + 63, w, 1.5); }
+  speckle(g, w, h, 1400, ['rgba(140,130,110,.16)', 'rgba(255,255,255,.12)'], 1, 2.4); });
 TX.straw = ctex(128, 128, (g, w, h) => { g.fillStyle = '#b8903f'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = (y / 8 % 2) * 8; x < w; x += 16) { const gr = g.createLinearGradient(x, y, x + 16, y + 8); gr.addColorStop(0, '#9c7631'); gr.addColorStop(.5, '#e2c373'); gr.addColorStop(1, '#9c7631'); g.fillStyle = gr; g.fillRect(x, y, 15, 7); } });
 TX.plaster = ctex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,100,80,.12)'); gr.addColorStop(1, 'rgba(120,100,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } speckle(g, w, h, 5000, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.2)'], 1, 2); });
 TX.rustic = ctex(256, 128, (g, w, h) => { g.fillStyle = '#7d6a55'; g.fillRect(0, 0, w, h); for (let y = 0, r = 0; y < h; y += 32, r++) for (let x = -(r % 2) * 40; x < w; x += 80) { const v = 150 + rnd() * 40 | 0, gr = g.createLinearGradient(x, y, x, y + 30); gr.addColorStop(0, `rgb(${v + 20},${v + 8},${v - 12})`); gr.addColorStop(1, `rgb(${v - 30},${v - 38},${v - 50})`); g.fillStyle = gr; g.fillRect(x + 3, y + 3, 74, 26); } });
@@ -384,7 +387,16 @@ function buildSite() {
   // footbridges
   SITE.FOOTBRIDGES.forEach(([x, z, a]) => { const g = group(x, 0.5, z, -a * Math.PI / 180); add(new T.BoxGeometry(8, 0.3, 4.8), M.woodB, 0, 0, 0, 0, { parent: g }); for (const s of [-1, 1]) { add(new T.BoxGeometry(8, 0.15, 0.15), M.woodB, 0, 1.4, s * 2.4, 0, { parent: g }); for (let k = -3.5; k <= 3.5; k += 1.75) add(new T.BoxGeometry(0.15, 1.4, 0.15), M.woodB, k, 0.7, s * 2.4, 0, { parent: g }); } });
   // calanchi fins
-  [[163, 24, 7, -55], [168, 33, 6, -40], [159, 35, 4.5, -70]].forEach(([x, z, r, a]) => { const g = jitter(new T.IcosahedronGeometry(1, 3), 0.25, 3); const m = add(g, M.wall.clay, x, 0, z, -a * Math.PI / 180); m.scale.set(r, 2.2 + r * 0.25, 2.4); M.wall.clay.map.repeat.set(2, 1); });
+  // calanchi: eroded clay ridges, a sharp crest with gullies running down both flanks and banded strata
+  const calM = std({ map: TX.clay, vertexColors: true, roughness: 0.95, flatShading: true }); M.wall.clay.map.repeat.set(2, 1);
+  [[163, 24, 7, -55], [168, 33, 6, -40], [159, 35, 4.5, -70]].forEach(([x, z, r, a], j) => {
+    const g = new T.IcosahedronGeometry(1, 4), p = g.attributes.position, col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { let px = p.getX(i), py = p.getY(i), pz = p.getZ(i); const up = Math.max(py, 0);
+      const gul = Math.pow(Math.abs(Math.sin(px * 7.5 + j * 2 + fbm(px * 3, py * 3, 2) * 2.5)), 0.6), cut = 0.22 * up * gul;
+      pz *= (1 - cut) * (0.72 + 0.28 * (1 - up)); px *= 1 - 0.06 * gul; py = py < 0 ? py * 0.15 : Math.pow(py, 0.85) * (1 - 0.1 * gul); p.setXYZ(i, px, py, pz);
+      const band = 0.9 + 0.1 * Math.sin(py * 26 + fbm(px * 2, 0, 2) * 3), v = band * (1 - 0.32 * gul * up); col[i * 3] = v; col[i * 3 + 1] = v * 0.97; col[i * 3 + 2] = v * 0.93; }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = add(g, calM, x, -0.2, z, -a * Math.PI / 180); m.scale.set(r, 2.6 + r * 0.32, 2.6); });
   // vineyard
   const posts = [], vines = [], grapes = [];
   for (let x = 119; x <= 141; x += 2.75) { for (let z = 23; z <= 42; z += 4.75) posts.push([x, 1.4, z, 0.08, 2.8, 0.08]); for (let z = 23.5; z < 42; z += 1.1) { vines.push([x, 2.2, z, 0.55 + rnd() * 0.2, 0.7 + rnd() * 0.3, 0.6, rnd() * 3]); if (rnd() < 0.4) grapes.push([x + (rnd() - 0.5) * 0.8, 1.6, z, 0.16, 0.24, 0.16]); } }
@@ -442,6 +454,64 @@ function buildGround(okFn) {
   const gm = instanced(tuft, new T.MeshStandardMaterial({ map: tt, alphaTest: 0.45, side: T.DoubleSide, roughness: 1 }), list, i => cols[i]); gm.castShadow = false;
 }
 const rGrassOK = (x, z, pathNear) => !(pondD(x, z) < 0.6 || streamD(x, z) < 1.9 || lidoD(x, z) < 0.5 || (x > 83 && x < 125 && z > 98) || SITE.mountainH(x, z) > 1.2 || pathNear(x, z, 2.75));
+
+/* ---------------- trees: branching models, one merged mesh per variant ----------------
+   Every leaf clump sits on the end of a real limb (no floating canopies), leaves shade dark underneath and light on top,
+   and a vertex sway moves the crowns in the wind. Variants are generated once and instanced across the course. */
+const WIND = { value: 0 };
+function windMat(m) {
+  m.onBeforeCompile = sh => { sh.uniforms.uWind = WIND; sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  vec3 wp = instanceMatrix[3].xyz; float wh = max(transformed.y - 1.2, 0.0);
+  float ws = sin(uWind * 1.3 + wp.x * 0.23 + wp.z * 0.19) + 0.35 * sin(uWind * 2.9 + wp.x * 0.7 + transformed.y);
+  transformed.x += ws * wh * 0.011; transformed.z += ws * wh * 0.007;
+#endif`); };
+  m.customProgramCacheKey = () => 'wind'; return m;
+}
+const TREE_SP = {
+  pine: { bark: ['#6e4b33', '#4a3222'], leaf: ['#355f35', '#4f7f45', '#3f6a3a'] },
+  olive: { bark: ['#7b6a58', '#4f4134'], leaf: ['#6b8460', '#8aa07a', '#778f6c'] },
+  round: { bark: ['#6b4a32', '#4a3222'], leaf: ['#4a7a38', '#62924a', '#3f6e33'] }
+};
+function treeGeo(kind, seed) {
+  let sd = (seed * 7919 + 17) % 233280; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const SP = TREE_SP[kind], P = [], N = [], Cl = [], V = (x, y, z) => new T.Vector3(x, y, z), cb = SP.bark.map(c => new T.Color(c));
+  const push = (g, colFn) => { g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); const c = colFn(i, p); Cl.push(c.r, c.g, c.b); } };
+  const limb = (a, b, r0, r1) => { const d = new T.Vector3().subVectors(b, a), L = d.length(); const g = new T.CylinderGeometry(r1, r0 * 1.04, L * 1.06, 6, 1); g.translate(0, L * 0.5, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); const c = cb[0].clone().lerp(cb[1], 0.25 + r() * 0.4); push(g, (i, p) => c.clone().multiplyScalar(0.85 + 0.15 * Math.sin(p.getX(i) * 9 + p.getY(i) * 5))); };
+  const blob = (c, sx, sy, sz) => { const g = new T.IcosahedronGeometry(1, 1); g.rotateX(r() * 3); g.rotateY(r() * 3); jitter(g, 0.32, 1.4 + r()); const base = new T.Color(SP.leaf[(r() * 3) | 0]).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.04); const ny = g.attributes.position.array.slice(); g.scale(sx, sy, sz); g.translate(c.x, c.y, c.z);
+    push(g, i => { const y = ny[i * 3 + 1] / 1.2, out = Math.hypot(ny[i * 3], ny[i * 3 + 2]); return base.clone().multiplyScalar(lerp(0.52, 1.12, smooth(-0.9, 0.85, y)) * lerp(0.86, 1, Math.min(1, out))); }); };
+  const lean = r() * 6.283, dir = V(Math.cos(lean), 0, Math.sin(lean));
+  if (kind === 'pine') { // Pinus pinea: a tall leaning trunk forking into an umbrella
+    const H = 12, R = 0.42 * H, l = 0.06 + r() * 0.1;
+    const p0 = V(0, 0, 0), p1 = dir.clone().multiplyScalar(l * 0.3 * H).setY(0.36 * H), p2 = dir.clone().multiplyScalar(l * 0.62 * H).add(V((r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5)).setY(0.68 * H);
+    limb(V(0, -0.4, 0), p0, 0.48, 0.42); limb(p0, p1, 0.42, 0.32); limb(p1, p2, 0.32, 0.24);
+    const n = 3 + (r() * 2 | 0); for (let k = 0; k < n; k++) { const a = lean + k * 6.283 / n + (r() - 0.5) * 0.8, rr = R * (0.45 + r() * 0.2), e = V(p2.x + Math.cos(a) * rr, (0.82 + r() * 0.05) * H, p2.z + Math.sin(a) * rr);
+      limb(p2, e, 0.2, 0.1); const t = V(e.x + Math.cos(a + 0.4) * R * 0.25, e.y + 0.04 * H, e.z + Math.sin(a + 0.4) * R * 0.25); limb(e, t, 0.1, 0.06);
+      blob(V(e.x, e.y + 0.07 * H, e.z), R * (0.36 + r() * 0.1), 0.085 * H, R * (0.36 + r() * 0.1)); blob(V(t.x, t.y + 0.04 * H, t.z), R * (0.3 + r() * 0.08), 0.075 * H, R * (0.3 + r() * 0.08)); }
+    blob(V(p2.x, 0.9 * H, p2.z), R * 0.5, 0.08 * H, R * 0.5);
+  } else if (kind === 'olive') { // a short gnarled twin trunk, silvery clumps on every limb
+    const ns = 2 + (r() * 2 | 0); for (let k = 0; k < ns; k++) { const a = lean + k * 6.283 / ns + (r() - 0.5), d = V(Math.cos(a), 0, Math.sin(a));
+      const b0 = d.clone().multiplyScalar(0.08), b1 = d.clone().multiplyScalar(0.3 + r() * 0.2).setY(1.0 + r() * 0.3), b2 = d.clone().multiplyScalar(0.6 + r() * 0.3).add(V((r() - 0.5) * 0.4, 0, (r() - 0.5) * 0.4)).setY(1.8 + r() * 0.4);
+      limb(V(b0.x, -0.3, b0.z), b1, 0.24, 0.16); limb(b1, b2, 0.16, 0.1);
+      for (let j = 0; j < 2; j++) { const aa = a + (j - 0.5) * 1.3 + (r() - 0.5) * 0.5, rr = 1.0 + r() * 0.6, e = V(Math.cos(aa) * rr, 2.6 + r() * 0.9, Math.sin(aa) * rr); limb(b2, e, 0.09, 0.05);
+        blob(e.clone().setY(e.y + 0.25), 0.95 + r() * 0.35, 0.62 + r() * 0.2, 0.95 + r() * 0.35); } }
+    blob(V(0, 3.5, 0), 1.1, 0.7, 1.1);
+  } else { // round broadleaf: trunk, a crown of limbs, clumps at their ends
+    const H = 16, Rc = 0.24 * H, c = V(0, 0.66 * H, 0), t0 = dir.clone().multiplyScalar(0.3).setY(0.45 * H);
+    limb(V(0, -0.4, 0), t0, 0.5, 0.34); limb(t0, c.clone().setY(0.62 * H), 0.34, 0.2);
+    const n = 5 + (r() * 2 | 0); for (let k = 0; k < n; k++) { const a = k * 6.283 / n + r() * 0.6, el = -0.2 + r() * 0.9, e = V(Math.cos(a) * Math.cos(el) * Rc * 0.8, c.y + Math.sin(el) * Rc * 0.7, Math.sin(a) * Math.cos(el) * Rc * 0.8);
+      limb(t0, e, 0.2, 0.08); const sc = 0.17 * H * (0.8 + r() * 0.35); blob(e, sc, sc * 0.82, sc); }
+    blob(V(0, c.y + Rc * 0.45, 0), 0.2 * H, 0.17 * H, 0.2 * H);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(Cl, 3)); g.computeBoundingSphere(); return g;
+}
+const TREE_GEOS = {}, TREE_MAT = { m: null };
+function treeField(kind, list) { // list of [x, y, z, scale, ry]: instanced over 4 variants per kind
+  if (!TREE_MAT.m) TREE_MAT.m = windMat(std({ color: '#ffffff', roughness: 0.9, flatShading: true, vertexColors: true }));
+  if (!TREE_GEOS[kind]) TREE_GEOS[kind] = [0, 1, 2, 3].map(v => treeGeo(kind, v * 31 + kind.length * 7 + 3));
+  const by = [[], [], [], []]; list.forEach((t, i) => by[i % 4].push(t));
+  by.forEach((l, v) => { if (l.length) instanced(TREE_GEOS[kind][v], TREE_MAT.m, l.map(t => [t[0], t[1], t[2], t[3], t[3] * (t[5] || 1), t[3], t[4] || 0]), i => new T.Color('#ffffff').offsetHSL(0, 0, ((i * 0.618) % 1 - 0.5) * 0.08)); });
+}
 function buildTrees() {
   const cyp = [], gap = (x, z) => z > 140 && x > 80 && x < 120;
   for (let x = 2; x <= 198; x += 3.5) for (const z of [1.8, 143.2]) if (!gap(x, z)) cyp.push([x, groundH(x, z), z]);
@@ -452,7 +522,10 @@ function buildTrees() {
   instanced(cg, std({ color: '#2f5a35', roughness: 0.9, flatShading: true, vertexColors: true }), cyp.map(([x, y, z]) => { const h = 14 + rnd() * 5; return [x, y - 0.3, z, 2.6 + rnd() * 0.5, h, 2.6 + rnd() * 0.5, rnd() * 6]; }), i => new T.Color('#ffffff').offsetHSL(0, 0, -rnd() * 0.12));
   cyp.forEach(([x, y, z]) => BLOBS.push([x, z, 2.2]));
   const trunks = [], crowns = [], cCols = [];
-  const tree = (x, z, r, h, kind) => { const y = groundH(x, z); BLOBS.push([x, z, kind === 'dwarf' ? r * 1.1 : r * 1.5]); trunks.push([x, y + h * 0.35, z, 0.25 + r * 0.06, h * 0.7, 0.25 + r * 0.06, rnd() * 6, (rnd() - 0.5) * 0.15, (rnd() - 0.5) * 0.15]);
+  const TF = { pine: [], olive: [], round: [] };
+  const tree = (x, z, r, h, kind) => { const y = groundH(x, z); BLOBS.push([x, z, kind === 'dwarf' ? r * 1.1 : r * 1.5]);
+    if (kind === 'pine') return TF.pine.push([x, y, z, (h + 1.5) / 12, rnd() * 6]); if (kind === 'olive') return TF.olive.push([x, y, z, r / 1.7, rnd() * 6]); if (kind === 'beech') return TF.round.push([x, y, z, (h + 1) / 16, rnd() * 6]);
+    trunks.push([x, y + h * 0.35, z, 0.25 + r * 0.06, h * 0.7, 0.25 + r * 0.06, rnd() * 6, (rnd() - 0.5) * 0.15, (rnd() - 0.5) * 0.15]);
     if (kind === 'pine') { crowns.push([x, y + h, z, r * 1.25, r * 0.45, r * 1.25, rnd() * 6]); cCols.push('#3e6e3c'); crowns.push([x + 0.5, y + h + 0.6, z - 0.3, r * 0.9, r * 0.35, r * 0.9, rnd() * 6]); cCols.push('#4f8248'); }
     else if (kind === 'olive') { for (let k = 0; k < 3; k++) { crowns.push([x + (rnd() - 0.5) * r, y + h * 0.75 + rnd(), z + (rnd() - 0.5) * r, r * 0.7, r * 0.55, r * 0.7, rnd() * 6]); cCols.push(k % 2 ? '#8fa37a' : '#a9bb94'); } }
     else if (kind === 'beech') { crowns.push([x, y + h * 0.72, z, r * 1.1, r * 1.0, r * 1.1, rnd() * 6]); cCols.push('#4f7d3a'); crowns.push([x - r * 0.3, y + h * 0.85, z + r * 0.2, r * 0.75, r * 0.7, r * 0.75, rnd() * 6]); cCols.push('#6a9a48'); }
@@ -463,6 +536,7 @@ function buildTrees() {
   SITE.MPINES.forEach(([x, z]) => tree(x, z, 1.8, 6, 'dwarf'));
   [[66, 128], [70, 136], [44, 145 - 6], [150, 18], [194, 50], [194, 80], [160, 140], [8, 75], [6, 60], [96, 6], [60, 92]].forEach(([x, z], i) => tree(x, z, 2.4 + (i % 3) * 0.4, 9, i % 2 ? 'olive' : 'dwarf'));
   instanced(new T.CylinderGeometry(0.6, 1, 1, 7), M.trunk, trunks);
+  for (const k in TF) treeField(k, TF[k]);
   const crownG = vgrad(jitter(new T.IcosahedronGeometry(1, 2), 0.35, 2.2), -1, 1, 0.55);
   const cm = std({ color: '#ffffff', roughness: 0.9, flatShading: true, vertexColors: true });
   instanced(crownG, cm, crowns, i => new T.Color(cCols[i]).offsetHSL(0, 0, (rnd() - 0.5) * 0.05));
@@ -1198,7 +1272,7 @@ function physics(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; S.time += dt;
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; S.time += dt; WIND.value = now / 1000;
   keyInput(dt);
   if (S.players.length) {
     physics(dt);
@@ -1316,7 +1390,7 @@ const WORLDS = {
       ['Growing the grass', () => { BLOBS.push([100, 132, 22], [192, 137.5, 6], [119.2, 103.6, 2.5]); buildGround(rGrassOK); }], ['Drawing the map', drawMiniBase]]
   }
 };
-const API = { T, C, get W() { return W; }, get holes() { return holes; }, add, group, instanced, jitter, rock, ribbon, shapeGeo, waterMat, ctex, std, withN, nrm, M, TX, rnd, fbm, vnoise, lerp, smooth, clamp, holeAng, at3, occ, bake, speckle,
+const API = { T, C, treeField, get W() { return W; }, get holes() { return holes; }, add, group, instanced, jitter, rock, ribbon, shapeGeo, waterMat, ctex, std, withN, nrm, M, TX, rnd, fbm, vnoise, lerp, smooth, clamp, holeAng, at3, occ, bake, speckle,
   flags, spinners, occluders, moverMeshes, bells, fountains, BLOBS, vgrad, umbrella, buildGround, holeSteps, drawMiniBase, signTex, flagTex, WATER_Y, setSea: m => { seaMesh = m; }, setFall: t => { fallTex = t; },
   groundH: (x, z) => groundH(x, z), SFX, tone, get AU() { return AU; }, ringBell: v => { ringBell = v; }, sunL, hemi, song: SONG_T };
 if (window.TOSCANA3D) { try { WORLDS.toscana = window.TOSCANA3D(API); } catch (e) { console.error('Toscana world', e); } }

@@ -595,9 +595,17 @@ function campo(H) {
   for (let z = pz0 + 1.6; z < pz1 - 1; z += 2.45) { bx(g, MT.dark, 0.1, 2.4, 1.0, px1 + 0.02, y0 + 1.4, z); mesh(g, new T.TorusGeometry(0.5, 0.1, 6, 12, Math.PI), MT.travW, px1 + 0.05, y0 + 2.6, z, 0, Math.PI / 2, 0);
     for (const y of [y0 + 6.5, y0 + 10.2]) { bx(g, MT.travW, 0.12, 1.9, 1.5, px1 + 0.04, y, z); for (const q of [-0.42, 0, 0.42]) bx(g, MT.dark, 0.12, 1.3, 0.3, px1 + 0.09, y - 0.1, z + q); mesh(g, new T.TorusGeometry(0.75, 0.1, 6, 12, Math.PI), MT.travW, px1 + 0.08, y + 0.75, z, 0, Math.PI / 2, 0); } }
   for (const [z, c] of [[70, MT.black], [82, MT.black]]) { bx(g, MT.white, 0.1, 1.2, 0.9, px1 + 0.1, y0 + 14.4, z); bx(g, c, 0.11, 0.6, 0.9, px1 + 0.11, y0 + 14.7, z); }
+  // the other three faces: gothic trifore, travertine string courses and battlements, so the palazzo reads from every hole
+  { const face = (ax, at, sg, u0, u1) => { const P = (u, y, d, w, h, t) => ax === 'x' ? bx(g, MT.travW, t, h, w, at + sg * d, y, u) : bx(g, MT.travW, w, h, t, u, y, at + sg * d), Pd = (u, y, d, w, h) => ax === 'x' ? bx(g, MT.dark, 0.12, h, w, at + sg * d, y, u) : bx(g, MT.dark, w, h, 0.12, u, y, at + sg * d);
+      for (const y of [y0 + 3.9, y0 + 12.4]) P((u0 + u1) / 2, y, 0.06, u1 - u0 + 0.12, 0.26, 0.16);
+      for (let u = u0 + 1.6; u < u1 - 1; u += 2.45) for (const y of [y0 + 6.5, y0 + 10.2]) { P(u, y, 0.04, 1.5, 1.9, 0.12); for (const q of [-0.42, 0, 0.42]) Pd(u + q, y - 0.1, 0.09, 0.3, 1.3);
+        mesh(g, new T.TorusGeometry(0.75, 0.1, 6, 12, Math.PI), MT.travW, ax === 'x' ? at + sg * 0.08 : u, y + 0.75, ax === 'x' ? u : at + sg * 0.08, 0, ax === 'x' ? Math.PI / 2 : 0, 0); }
+      for (let u = u0 + 0.4; u < u1; u += 0.95) ax === 'x' ? bx(g, MT.brick, 0.6, 0.7, 0.45, at + sg * 0.05, y0 + 13.35, u) : bx(g, MT.brick, 0.45, 0.7, 0.6, u, y0 + 13.35, at + sg * 0.05); };
+    face('x', px0, -1, pz0, pz1); face('z', pz0, -1, px0, px1); face('z', pz1, 1, px0, px1); }
   // Torre del Mangia: the tallest thing in the park
   const tx = 82.6, tz = 64.4; bx(g, MT.brick, 2.7, 42, 2.7, tx, y0 + 21, tz);
-  for (let k = 0; k < 9; k++) bx(g, MT.dark, 0.08, 0.9, 0.3, tx + 1.37, y0 + 8 + k * 3.8, tz);
+  for (let k = 0; k < 9; k++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const y = y0 + 8 + k * 3.8 + (dx ? 0 : 1.9); if (dx) bx(g, MT.dark, 0.08, 0.9, 0.3, tx + dx * 1.37, y, tz); else bx(g, MT.dark, 0.3, 0.9, 0.08, tx, y, tz + dz * 1.37); }
+  for (const y of [y0 + 10, y0 + 26]) bx(g, MT.travW, 2.86, 0.24, 2.86, tx, y, tz); for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bx(g, MT.travW, 0.34, 6, 0.34, tx + dx * 1.26, y0 + 3, tz + dz * 1.26); // string courses and a stone footing
   bx(g, MT.travW, 3.7, 1.6, 3.7, tx, y0 + 42.8, tz); for (let k = -1.6; k <= 1.6; k += 0.53) for (const s of [-1, 1]) { bx(g, MT.travW, 0.24, 0.6, 0.24, tx + k, y0 + 41.75, tz + s * 1.72); bx(g, MT.travW, 0.24, 0.6, 0.24, tx + s * 1.72, y0 + 41.75, tz + k); }
   merlons(g, MT.travW, 3.6, y0 + 43.6, tx, tz - 1.75, 1, 5, 0.42, 0.55, 0.25); merlons(g, MT.travW, 3.6, y0 + 43.6, tx, tz + 1.75, 1, 5, 0.42, 0.55, 0.25); merlons(g, MT.travW, 3.6, y0 + 43.6, tx - 1.75, tz, 0, 5, 0.42, 0.55, 0.25); merlons(g, MT.travW, 3.6, y0 + 43.6, tx + 1.75, tz, 0, 5, 0.42, 0.55, 0.25);
   for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) bx(g, MT.travW, 0.4, 3.6, 0.4, tx + s1 * 0.95, y0 + 45.4, tz + s2 * 0.95);
@@ -755,11 +763,11 @@ function buildTrees() {
   const edge = []; for (let x = -7; x <= 207; x += 3.4) edge.push([x, -7], [x, 152]); for (let z = -3.6; z < 152; z += 3.4) edge.push([-7, z], [207, z]);
   edge.forEach(([x, z], k) => { if (ok(x, z, 3) && seaD(x, z) > 6) CYP.push([x + Math.sin(k) * 0.4, gH(x, z) - 0.2, z, 1.1 + (k % 3) * 0.1, 13 + (k * 7 % 5)]); });
   // stone pines along the coast
-  for (let i = 0; i < 400 && pines.length < 26; i++) { const x = rnd() * 60 - 8, z = 55 + rnd() * 80, d = seaD(x, z); if (d < 2.5 || d > 11 || !ok(x, z, 3.5)) continue; const h = 6.5 + rnd() * 3; pnT.push([x, gH(x, z) + h / 2, z, 0.22, h, 0.22]); pines.push([x, gH(x, z) + h + 0.4, z, 3.4 + rnd(), 1.0 + rnd() * 0.3, 3.2 + rnd(), rnd() * 6]); blobs.push([x, z, 4]); }
+  for (let i = 0; i < 400 && pines.length < 26; i++) { const x = rnd() * 60 - 8, z = 55 + rnd() * 80, d = seaD(x, z); if (d < 2.5 || d > 11 || !ok(x, z, 3.5)) continue; const h = 6.5 + rnd() * 3; pines.push([x, gH(x, z), z, (h + 1.6) / 12, rnd() * 6]); blobs.push([x, z, 4]); }
   // olives and cypresses across the fields
   for (let i = 0; i < 2200; i++) {
     const x = rnd() * 204 - 2, z = rnd() * 149 - 2;
-    if (rnd() < 0.62) { if (!ok(x, z, 3.2) || olives.length > 150) continue; const s = 1.5 + rnd() * 0.8, y = gH(x, z); olT.push([x, y + 0.9, z, 0.22, 1.8, 0.22, rnd() * 6, (rnd() - 0.5) * 0.4]); olives.push([x, y + 2.1 + s * 0.5, z, s * 1.2, s * 0.8, s * 1.1, rnd() * 6]); blobs.push([x, z, s * 1.3]); }
+    if (rnd() < 0.62) { if (!ok(x, z, 3.2) || olives.length > 150) continue; const s = 1.5 + rnd() * 0.8, y = gH(x, z); olives.push([x, y, z, s / 1.55, rnd() * 6]); blobs.push([x, z, s * 1.3]); }
     else { if (!ok(x, z, 4.2) || CYP.length > 420) continue; const n = rnd() < 0.4 ? 3 : 1; for (let k = 0; k < n; k++) { const xx = x + k * 1.9, zz = z + (k % 2) * 1.2; if (!ok(xx, zz, 4.2)) continue; CYP.push([xx, gH(xx, zz) - 0.2, zz, 0.95 + rnd() * 0.3, 10 + rnd() * 6]); } }
   }
   // far away: cypress lines on the ridges
@@ -768,8 +776,7 @@ function buildTrees() {
   CYP.forEach(c => blobs.push([c[0], c[2], c[3] * 1.4]));
   const dg = i => new T.Color().setHSL(0.26 + (i * 0.618 % 1) * 0.05, 0.42, 0.16 + (i * 0.37 % 1) * 0.06);
   instanced(TG.cyp, MT.leaf, far, dg);
-  instanced(UC8, M.trunk, olT); instanced(TG.ol, MT.leaf, olives, i => new T.Color().setHSL(0.2 + (i * 0.618 % 1) * 0.04, 0.2, 0.4 + (i * 0.37 % 1) * 0.08));
-  if (pines.length) { instanced(UC8, M.trunk, pnT); instanced(TG.pn, MT.leaf, pines, i => new T.Color().setHSL(0.27, 0.38, 0.22 + (i * 0.37 % 1) * 0.05)); }
+  A.treeField('olive', olives); A.treeField('pine', pines);
   blobs.forEach(b => BLOBS.push(b));
   hillTowns();
 }
