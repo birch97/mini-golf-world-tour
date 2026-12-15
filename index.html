@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a121b">
-<meta name="description" content="A 3D mini golf game with a course for each Italian region: Abruzzo and Toscana. Plays in the browser, online or offline.">
+<meta name="description" content="A 3D mini golf game with a course for each Italian region: Abruzzo and Toscana. Play alone, pass one device around, or play online with friends anywhere.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -129,6 +129,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .mi .v{font:700 16px/1 var(--hud);letter-spacing:.14em;color:var(--gold)}
 .hr{height:1px;background:linear-gradient(90deg,var(--line),transparent);margin:10px 0}
 .note{font:500 13px/1.5 var(--body);opacity:.65;margin-top:16px}
+.onl{display:block;font:700 12px/1 var(--hud);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.oni{height:50px;width:100%;border:0;border-bottom:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;padding:0 14px;font:700 22px/1 var(--hud);letter-spacing:.08em}
+.oni:focus{border-color:var(--gold);outline:none}
+#onCode{text-transform:uppercase;letter-spacing:.3em}
+.onrow{display:flex;gap:10px}.onrow .oni{flex:1}
+.oncode{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.oncode b{display:block;font:800 46px/1 var(--hud);letter-spacing:.22em;color:#fff}
+#onPlayers{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}
+#onPlayers li{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;background:rgba(255,255,255,.06);font:700 19px/1 var(--hud);letter-spacing:.06em;text-transform:uppercase}
+#onPlayers li .dot{width:12px;height:12px;border-radius:50%;flex:none}
+#onPlayers small{font:600 11px/1 var(--hud);letter-spacing:.16em;color:var(--gold);opacity:.85}
+#onPlayers li.w{opacity:.6}
+.mi:disabled{opacity:.55;pointer-events:none}
 table.sc{border-collapse:collapse;width:100%;font:700 16px/1 var(--hud);letter-spacing:.04em}
 table.sc th,table.sc td{padding:9px 6px;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.1)}
 table.sc th{font-weight:600;font-size:13px;letter-spacing:.14em;color:var(--gold)}
@@ -295,6 +308,7 @@ button.cc:hover,button.cc:focus-visible{border-color:var(--gold);transform:trans
  <div class="crs"><div class="crh"><span class="eyebrow">Scegli il campo · Course</span><span class="crn"><button id="crPrev" aria-label="Previous course" title="Previous course ([)">‹</button><button id="crNext" aria-label="Next course" title="Next course (])">›</button></span></div><div id="courses" role="listbox" aria-label="Courses"></div></div>
  <div class="list">
   <button class="mi" id="bStart">Play 18 holes <small>Par 51</small></button>
+  <button class="mi" id="bOnline">Play online <small>Friends, anywhere</small></button>
   <button class="mi" id="bPractice">Practice a hole</button>
   <div id="holesel"></div>
   <button class="mi" id="oDiffB">Difficulty <span class="v" id="oDiff">Easy</span></button>
@@ -309,6 +323,24 @@ button.cc:hover,button.cc:focus-visible{border-color:var(--gold);transform:trans
 <div id="ctl"><span><span class="k">Drag</span>Putt</span><span><span class="k">RMB</span>Orbit</span><span><span class="k">Wheel</span>Zoom</span><span><span class="k">V</span>Overview</span><span><span class="k">Tab</span>Scorecard</span></div>
 </div>
 
+<div class="ov" id="online"><div class="panel gl" style="max-width:520px">
+ <span class="eyebrow">Gioca online · Online</span><h2 id="onTitle">Play online</h2>
+ <div id="onStart">
+  <label class="onl" for="onName">Your name</label><input class="oni" id="onName" maxlength="14" autocomplete="nickname">
+  <div class="go" style="margin-top:16px"><button class="cta" id="onHost">Host a room</button></div>
+  <div class="hr" style="margin:20px 0"></div>
+  <label class="onl" for="onCode">Join a friend's room</label>
+  <div class="onrow"><input class="oni" id="onCode" maxlength="6" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="sub2" id="onJoin">Join</button></div>
+ </div>
+ <div id="onLobby" style="display:none">
+  <div class="oncode"><div><span class="onl">Room code</span><b id="onCodeBig"></b></div><button class="sub2" id="onCopy">Copy invite link</button></div>
+  <ul id="onPlayers"></ul>
+  <div class="list"><button class="mi" id="onCourse">Course <span class="v" id="onCourseV"></span></button><button class="mi" id="onDiff">Difficulty <span class="v" id="onDiffV"></span></button></div>
+  <div class="go" style="margin-top:16px"><button class="cta" id="onGo">Start the round</button></div>
+ </div>
+ <p class="note" id="onNote"></p>
+ <div class="go" style="margin-top:10px"><button class="sub2" id="onBack">Leave</button></div>
+</div></div>
 <div id="fade"></div>
 <div id="load"><div class="c"><svg viewBox="0 0 100 100"><use id="lcrest" href="#crest"/></svg><div class="t" id="lt">Roseto<small>Mini Golf</small></div><div class="b"><i id="lbar"></i></div><div class="s" id="ltxt">Loading engine</div></div></div>
 
@@ -316,7 +348,8 @@ button.cc:hover,button.cc:focus-visible{border-color:var(--gold);transform:trans
 <script>
 (async () => {
   const load = s => new Promise((ok, no) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = no; document.body.appendChild(e); });
-  try { await load('course.js'); await load('toscana.js'); await load('toscana3d.js'); await load('game.js'); } catch (e) { document.getElementById('ltxt').textContent = 'Could not load the game. Check your connection and reload.'; }
+  try { await load('vendor/mqtt.min.js'); } catch (e) { }
+  try { await load('net.js'); await load('course.js'); await load('toscana.js'); await load('toscana3d.js'); await load('game.js'); } catch (e) { document.getElementById('ltxt').textContent = 'Could not load the game. Check your connection and reload.'; }
 })();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

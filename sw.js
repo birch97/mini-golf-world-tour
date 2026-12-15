@@ -1,5 +1,5 @@
 // Offline support: on the first visit every file of the game is cached, so it plays with no connection afterwards.
-const CACHE = 'roseto-golf-2ee5f6b59f';
+const CACHE = 'roseto-golf-9d248d385c';
 const FILES = [
   "course.js",
   "fonts.css",
@@ -27,11 +27,15 @@ const FILES = [
   "icons/icon-512.png",
   "icons/icon.svg",
   "icons/maskable-512.png",
-  "index.html", "./",
+  "index.html",
+  "./",
   "manifest.webmanifest",
+  "net.js",
   "toscana.js",
   "toscana3d.js",
   "vendor.js",
+  "vendor/mqtt.LICENSE.md",
+  "vendor/mqtt.min.js",
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

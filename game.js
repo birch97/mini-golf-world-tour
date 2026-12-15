@@ -873,18 +873,19 @@ function showIntro(H, i) {
   $('ipar').textContent = H.par; $('ilen').textContent = Math.round(H.L) + ' ft'; $('imax').textContent = H.par + 3;
   $('iplay').innerHTML = H.play.map(p => `<li>${p}</li>`).join(''); $('istory').textContent = H.story;
   $('iwho').textContent = S.players.length > 1 ? S.players[0].name + ' tees off first' : 'Space or tap to tee off';
+  if (S.online) setTimeout(() => { if (S.state === 'intro' && S.hole === i) teeOff(); }, 7000);
   $('intro').classList.remove('on'); void $('intro').offsetWidth; $('intro').classList.add('on'); document.body.classList.add('cine'); $('hud').classList.remove('on'); setTimeout(() => $('bTee').focus(), 50);
 }
 function teeOff() {
   if (S.state !== 'intro') return; $('intro').classList.remove('on'); document.body.classList.remove('cine'); $('hud').classList.add('on'); audioInit();
   fadeTo(() => { const H = H_(); placeBall(H.tee[0], H.tee[1]); CAM.mode = 'follow'; CAM.yaw = lookAheadYaw(H, B.x, B.z); CAM.pitch = innerWidth < innerHeight ? 0.5 : 0.36; CAM.dist = innerWidth < innerHeight ? 8.5 : 6.4; snapCam(); S.state = 'aim'; turnBanner(); updateHud(); });
 }
-function turnBanner() { if (S.players.length > 1) toast(S.players[S.player].name, 'Tocca a te · your turn', 1400); ballMat.color.set(PCOL[S.player % 4]); }
+function turnBanner() { if (S.players.length > 1) toast(S.players[S.player].name, S.online && !myTurn() ? 'Is putting · watch the shot' : S.online ? 'Tocca a te · your turn' : 'Tocca a te · your turn', 1400); ballMat.color.set(PCOL[S.player % 4]); }
 function fadeTo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { fn(); f.style.opacity = 0; }, 460); }
 let toastTimer = 0;
 function toast(big, small, ms = 1800) { $('tb').textContent = big; $('ts').textContent = small || ''; const t = $('toast'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms); }
 function shoot(dirx, dirz, p) {
-  if (S.state !== 'aim') return; p = clamp(p, 0, 1); if (p < 0.02) return;
+  if (S.state !== 'aim' || !myTurn()) return; p = clamp(p, 0, 1); if (p < 0.02) return;
   const v = 0.8 + (MAXV - 0.8) * Math.pow(p, 1.4);
   S.undo = { x: B.x, z: B.z, strokes: S.strokes }; B.vx = dirx * v; B.vz = dirz * v; S.strokes++; S.state = 'roll'; S.shotT = 0; S.last = [B.x, B.z]; trailPts.length = 0;
   SFX.putt(p); updateHud(); $('hint').style.opacity = 0; hintShown = true;
@@ -893,7 +894,7 @@ let hintShown = false;
 const scoreName = (d, s) => s === 1 ? ['Buca in uno!', 'Hole in one'] : d <= -3 ? ['Albatros!', 'Three under par'] : d === -2 ? ['Aquila!', 'Eagle'] : d === -1 ? ['Birdie!', 'One under par'] : d === 0 ? ['Par', 'Bravo'] : d === 1 ? ['Bogey', 'One over'] : d === 2 ? ['Doppio bogey', 'Two over'] : ['+' + d, 'Avanti!'];
 function holeDone(sunk) {
   const H = H_(), P = S.players[S.player], sc = S.strokes, d = sc - H.par;
-  P.scores[S.hole] = sc; S.state = 'done'; S.sunkT = 0;
+  P.scores[S.hole] = sc; S.state = 'done'; S.sunkT = 0; S.sunk = !!sunk; if (S.online) onlinePub(true);
   if (sunk) { const [a, b] = scoreName(d, sc); toast(a, b + (S.players.length > 1 ? ' · ' + P.name : ''), 2300); if (sc === 1) { SFX.cheer(true); burst(H.cup[0], H.cupY, H.cup[1], 220); if (S.hole === CW.bellHole || CW.acesRing) { SFX.bell(); } if (CW.onAce) CW.onAce(S.hole); } else if (d < 0) { SFX.cheer(false); burst(H.cup[0], H.cupY, H.cup[1], 120); } }
   else toast('Max strokes', `Score ${sc} on this hole`, 2000);
   if (S.hole === CW.bellHole && sunk) ringBell = 3;
@@ -907,7 +908,7 @@ function nextTurn() {
   if (S.hole < 17) fadeTo(() => beginHole(S.hole + 1)); else showResults();
 }
 function rinascimento() {
-  const P = S.players[S.player]; if (S.state !== 'aim' || P.rif || S.practice || !S.undo || S.strokes < 1) return;
+  const P = S.players[S.player]; if (S.state !== 'aim' || !myTurn() || P.rif || S.practice || !S.undo || S.strokes < 1) return;
   const b = $('bRifiuto'); if (!b.dataset.arm) { b.dataset.arm = '1'; $('rtxt').textContent = 'Again to take back the stroke'; setTimeout(() => { delete b.dataset.arm; updateHud(); }, 3000); return; }
   delete b.dataset.arm; P.rif = true; placeBall(S.undo.x, S.undo.z); S.strokes = S.undo.strokes; S.undo = null; CAM.yaw = lookAheadYaw(H_(), B.x, B.z);
   toast('Il Rinascimento', `${P.name} is reborn: the last stroke is taken back`, 2400); updateHud();
@@ -930,8 +931,8 @@ function updateHud() {
   $('pips').innerHTML = Array.from({ length: mx }, (_, k) => `<i class="${k < S.strokes ? 'f' : k === cur ? 'c' : ''}${k >= H.par ? ' x' : ''}"></i>`).join('');
   $('hplayer').innerHTML = S.players.length > 1 ? `<span class="dot" style="background:${PCOL[S.player % 4]}"></span>${esc(P.name)}` : '';
   if (P.scores) { const t = totals(P), el = $('totv'); el.textContent = fmtD(t.d); el.className = t.d < 0 ? 'u' : t.d > 0 ? 'o' : ''; $('totl').textContent = `To par · ${t.s} strokes`; }
-  const rin = CW.rule === 'rinascimento', b = $('bRifiuto'); b.style.display = (!P.rif && !S.practice && S.state === 'aim' && (!rin || (S.undo && S.strokes > 0))) ? '' : 'none'; if (!b.dataset.arm) $('rtxt').textContent = rin ? 'Rinascimento' : 'Gran Rifiuto'; b.title = rin ? 'Once per round: take back your last stroke and replay it from where it started' : 'Once per round: resign this hole and take par plus one, as Celestine V resigned the papacy';
-  $('gtxt').textContent = 'Guide ' + (S.guide ? 'on' : 'off'); $('bAssist').style.display = DIFFS[DIFF].guide ? '' : 'none'; $('hint').textContent = DIFF === 'easy' ? 'Pull back from the ball · release to putt' : 'The arrow sways · release when it lines up';
+  const rin = CW.rule === 'rinascimento', b = $('bRifiuto'); b.style.display = (!P.rif && !S.practice && S.state === 'aim' && myTurn() && (!rin || (S.undo && S.strokes > 0))) ? '' : 'none'; if (!b.dataset.arm) $('rtxt').textContent = rin ? 'Rinascimento' : 'Gran Rifiuto'; b.title = rin ? 'Once per round: take back your last stroke and replay it from where it started' : 'Once per round: resign this hole and take par plus one, as Celestine V resigned the papacy';
+  $('gtxt').textContent = 'Guide ' + (S.guide ? 'on' : 'off'); $('bAssist').style.display = DIFFS[DIFF].guide ? '' : 'none'; $('hint').textContent = S.online && !myTurn() ? 'Watching ' + P.name + ' putt' : DIFF === 'easy' ? 'Pull back from the ball · release to putt' : 'The arrow sways · release when it lines up'; if (S.online && !myTurn()) $('hint').style.opacity = 1;
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function scoreTable(el, curHole) {
@@ -957,6 +958,7 @@ function showResults() {
   if (aces) note += ` ${aces} hole${aces > 1 ? 's' : ''} in one this round.`;
   $('rnote').textContent = note + ' ' + (CW.thanks || 'Grazie per aver giocato: dinner is arrosticini.');
   $('results').classList.add('on'); $('hud').classList.remove('on'); setTimeout(() => $('bAgain').focus(), 50);
+  $('bAgain').style.display = S.online && !ON.host ? 'none' : ''; if (S.online && !ON.host) $('rnote').textContent += ' The host can start another round.';
 }
 
 /* ---------------- camera ---------------- */
@@ -1023,7 +1025,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   canvas.focus(); audioInit(); canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptrs.size === 2) { if (drag && drag.kind === 'aim') cancelAim(); const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); drag = { kind: 'pinch', d0: CAM.dist, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; return; }
-  if (S.state === 'aim' && e.button === 0 && !CAM.over) {
+  if (S.state === 'aim' && myTurn() && e.button === 0 && !CAM.over) {
     const [bx, by] = ballScreen(), d = Math.hypot(e.clientX - bx, e.clientY - by);
     if (d < (e.pointerType === 'touch' ? 120 : 90)) { drag = { kind: 'aim', sx: e.clientX, sy: e.clientY, bx, by }; AIM.on = true; AIM.p = 0; swayStart(); return; }
   }
@@ -1061,7 +1063,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') setSound(!AU.on);
   if (e.code === 'KeyR') ruleKey();
   if ((e.code === 'Space' || e.code === 'Enter') && S.state === 'intro') { e.preventDefault(); teeOff(); return; }
-  if (e.code === 'Space' && S.state === 'aim' && !AIM.kb) { e.preventDefault(); audioInit(); AIM.kb = true; AIM.charge = 0; AIM.dir = 1; swayStart(); }
+  if (e.code === 'Space' && S.state === 'aim' && myTurn() && !AIM.kb) { e.preventDefault(); audioInit(); AIM.kb = true; AIM.charge = 0; AIM.dir = 1; swayStart(); }
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
@@ -1130,6 +1132,7 @@ function setQuality(q) {
 let lastT = performance.now(), acc = 0, birdT = 4, hitCD = 0;
 const up = new T.Vector3(0, 1, 0), axis = new T.Vector3(), dq = new T.Quaternion();
 function physics(dt) {
+  if (!myTurn()) { acc = 0; return; }
   const H = H_(); acc += dt; const h = 1 / 600; let n = 0;
   while (acc >= h && n < 60) {
     acc -= h; n++; S.time += 0; S.shotT += h;
@@ -1141,7 +1144,7 @@ function physics(dt) {
     if (r === 'pipe') { S.state = 'pipe'; S.pipeT = 1.1; B.hidden = true; SFX.whoosh(); break; }
     if (r === 'out') { const [x, z] = S.last; placeBall(x, z); S.state = 'aim'; toast('Fuori!', 'Back to where you putted from', 1500); updateHud(); break; }
     if (r === 'water' || r === 'oob') {
-      if (r === 'water') { SFX.splash(); splashAt(B.x, B.z); }
+      S.pen = { w: r === 'water' ? 1 : 0, x: +B.x.toFixed(2), z: +B.z.toFixed(2) }; if (r === 'water') { SFX.splash(); splashAt(B.x, B.z); }
       const [x, z] = S.last; S.strokes++; placeBall(x, z); B.hidden = true; S.state = 'penalty';
       toast(r === 'water' ? 'Splash!' : 'Fuori!', (r === 'water' ? 'In the water' : 'Out between the cypresses') + ' · one penalty stroke', 1700); updateHud();
       setTimeout(() => { B.hidden = false; if (S.strokes >= H.par + 3) holeDone(false); else { S.state = 'aim'; CAM.yaw = lookAheadYaw(H, B.x, B.z); updateHud(); } }, 1100); break;
@@ -1156,8 +1159,9 @@ function frame(now) {
   if (S.players.length) {
     physics(dt);
     const H = H_();
-    if (S.state === 'settle') { S.stillT += dt; if (S.stillT > 0.35) { if (S.strokes >= H.par + 3) holeDone(false); else { S.state = 'aim'; const ny = lookAheadYaw(H, B.x, B.z); let dy = ((ny - CAM.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; CAM.yaw += dy; updateHud(); if (!hintShown) $('hint').style.opacity = 1; } } }
-    if (S.state === 'sinking') { B.sink += dt; const dx = H.cup[0] - B.x, dz = H.cup[1] - B.z; B.x += dx * Math.min(1, dt * 10); B.z += dz * Math.min(1, dt * 10); if (B.sink > 0.45) holeDone(true); }
+    if (S.online) onlineTick(dt);
+    if (S.state === 'settle' && myTurn()) { S.stillT += dt; if (S.stillT > 0.35) { if (S.strokes >= H.par + 3) holeDone(false); else { S.state = 'aim'; const ny = lookAheadYaw(H, B.x, B.z); let dy = ((ny - CAM.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; CAM.yaw += dy; updateHud(); if (!hintShown) $('hint').style.opacity = 1; } } }
+    if (S.state === 'sinking' && myTurn()) { B.sink += dt; const dx = H.cup[0] - B.x, dz = H.cup[1] - B.z; B.x += dx * Math.min(1, dt * 10); B.z += dz * Math.min(1, dt * 10); if (B.sink > 0.45) holeDone(true); }
     // ball transform
     const by = H.h(B.x, B.z) + R - (S.state === 'sinking' || S.state === 'done' ? Math.min(0.3, B.sink * 0.9 + (S.state === 'done' ? 1 : 0)) : 0);
     const spd = Math.hypot(B.vx, B.vz);
@@ -1200,7 +1204,7 @@ function frame(now) {
 
 /* ---------------- UI wiring ---------------- */
 function toggleScore(force) { const on = force ?? !$('score').classList.contains('on'); if (on) scoreTable($('sct'), S.hole); $('score').classList.toggle('on', on); }
-function toggleMenu(force) { const on = force ?? !$('menu').classList.contains('on'); $('menu').classList.toggle('on', on); if (on) $('bResume').focus(); }
+function toggleMenu(force) { const on = force ?? !$('menu').classList.contains('on'); $('bRestartHole').style.display = S.online ? 'none' : ''; $('menu').classList.toggle('on', on); if (on) $('bResume').focus(); }
 let nPlayers = 1; const defNames = ['Alessandra', 'Marco', 'Giulia', 'Luca'];
 const SEG = []; for (let k = 0; k < 24; k++) { const el = document.createElement('i'); $('seg').appendChild(el); SEG.push(el); }
 function renderNames() { const saved = (sget('rmg.names') || '').split('|'); $('names').innerHTML = Array.from({ length: nPlayers }, (_, i) => `<input id="pn${i}" maxlength="14" aria-label="Player ${i + 1} name" value="${esc(saved[i] || (nPlayers === 1 ? 'Player 1' : defNames[i]))}" style="background-image:radial-gradient(circle,${PCOL[i]} 5px,transparent 5.5px)">`).join(''); $('pcv').textContent = nPlayers; }
@@ -1221,11 +1225,11 @@ $('bMenu').onclick = () => toggleMenu(); $('bResume').onclick = () => toggleMenu
 $('bMusic').onclick = () => { audioInit(); setMusic(!AU.music); };
 $('bQuality').onclick = () => setQuality((QUAL + 1) % 3);
 $('bRestartHole').onclick = () => { toggleMenu(false); S.players.forEach(P => P.scores[S.hole] = null); fadeTo(() => beginHole(S.hole)); };
-$('bQuit').onclick = () => { toggleMenu(false); toTitle(); };
+$('bQuit').onclick = () => { toggleMenu(false); if (S.online) leaveOnline(); toTitle(); };
 $('bRifiuto').onclick = ruleKey;
 $('bAssist').onclick = () => { S.guide = !S.guide; sset('rmg.guide', S.guide ? '1' : '0'); updateHud(); };
-$('bAgain').onclick = () => { $('results').classList.remove('on'); startRound(S.players.length, S.players.map(p => p.name)); };
-$('bTitle').onclick = () => { $('results').classList.remove('on'); toTitle(); };
+$('bAgain').onclick = () => { if (S.online) { if (ON.host) hostRestart(); return; } $('results').classList.remove('on'); startRound(S.players.length, S.players.map(p => p.name)); };
+$('bTitle').onclick = () => { $('results').classList.remove('on'); if (S.online) leaveOnline(); toTitle(); };
 function toTitle() { S.players = []; S.state = 'title'; CAM.mode = 'title'; CAM.over = false; document.body.classList.remove('cine'); $('hud').classList.remove('on'); $('intro').classList.remove('on'); $('title').classList.add('on'); ball.visible = false; marker.visible = false; arrow.visible = false; arrowOut.visible = false; ghost.visible = false; dots.count = 0; aimSun(100, 72, 120); courseUI(); $('best').textContent = bestLine(); $('oDiff').textContent = DIFFS[DIFF].label; $('oGuide').textContent = S.guide ? 'On' : 'Off'; setTimeout(() => $('bStart').focus({ preventScroll: true }), 60); }
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); resizeFX(); });
 $('bSound').classList.toggle('off', !AU.on); setMusic(AU.music); setQuality(QUAL);
@@ -1323,6 +1327,151 @@ function loadCourse(key, done) {
     next();
   }, 60);
 }
-loadCourse(COURSE, () => { toTitle(); window.__ready = true; requestAnimationFrame(frame); });
-window.__game = { DIFFS, setDiff: d => { DIFF = d; }, ballScreen, AIM, S, B, CAM, get holes() { return holes; }, shoot, teeOff, startRound, beginHole, camera, scene, loadCourse, get course() { return COURSE; }, get W() { return W; }, renderer };
+/* ---------------- online play: rooms through encrypted relays, the same turn-taking as play on one device ---------------- */
+// The shooter's device runs the physics and streams its ball; everyone else mirrors it. Every message is absolute
+// state, so a dropped one heals itself on the next.
+const ON = { room: null, me: null, code: '', host: false, peers: new Map(), g: null, round: 0, unsub: null, pubAt: 0, lastSt: '', rb: null, rbAt: 0, gone: {}, joinedAt: 0, busy: false };
+function myTurn() { if (!S.online) return true; const P = S.players[S.player]; return !!P && P.id === ON.me; }
+const onName = () => (($('onName').value || '').trim().slice(0, 14) || 'Player');
+const inApp = (() => { const ua = navigator.userAgent || ''; const m = ua.match(/Instagram|FBAN|FBAV|Messenger|TikTok|Snapchat|LinkedInApp|GSA\//); return m ? m[0].replace(/FBAN|FBAV/, 'Facebook').replace('GSA/', 'the Google app') : ''; })();
+const genCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(5)); for (let i = 0; i < 5; i++) s += a[r[i] % a.length]; return s; };
+const inviteUrl = () => location.href.split('#')[0] + '#g-' + ON.code.toLowerCase();
+function onNote(t) { $('onNote').textContent = t || ''; }
+function openOnline() {
+  $('title').classList.remove('on'); $('online').classList.add('on');
+  if (!$('onName').value) $('onName').value = ((sget('rmg.names') || '').split('|')[0] || '').slice(0, 14);
+  const m = /^#g-([a-z0-9]{4,6})$/i.exec(location.hash || ''); if (m && !ON.room) $('onCode').value = m[1].toUpperCase();
+  onStep(ON.room ? 'lobby' : 'start');
+  onNote(m && !ON.room ? 'You’re invited to room ' + m[1].toUpperCase() + '. Enter your name, then press Join.' : 'Host a room and send friends the invite link. Everyone can be on any network, anywhere.' + (inApp ? ' Tip: you’re in ' + inApp + '’s built-in browser, which can block online play. Open this page in Safari or Chrome instead.' : ''));
+  setTimeout(() => (ON.room ? $('onGo') : $('onName')).focus(), 60);
+}
+function onStep(k) { $('onStart').style.display = k === 'start' ? '' : 'none'; $('onLobby').style.display = k === 'lobby' ? '' : 'none'; $('onTitle').textContent = k === 'lobby' ? 'Lobby' : 'Play online'; }
+async function joinRoom(code, host) {
+  if (ON.busy) return; ON.busy = true; sset('rmg.names', [onName()].concat((sget('rmg.names') || '').split('|').slice(1)).join('|'));
+  onNote('Connecting to the game relays…'); $('onHost').disabled = $('onJoin').disabled = true;
+  try {
+    ON.room = await RMGNet.join(code.toLowerCase());
+    ON.code = code.toUpperCase(); ON.host = host; ON.round = 0; ON.joinedAt = Date.now(); ON.peers = new Map(); ON.gone = {};
+    if (host) ON.g = { h: 1, ph: 'lobby', r: 0, c: COURSE, d: DIFF, ids: [] };
+    ON.unsub = ON.room.onPeers(onPeers);
+    pres({ n: onName(), g: host ? ON.g : null });
+    try { history.replaceState(null, '', '#g-' + ON.code.toLowerCase()); } catch (e) { }
+    onStep('lobby'); renderLobby();
+  } catch (e) { onNote(String(e && e.message || e)); ON.room = null; }
+  ON.busy = false; $('onHost').disabled = $('onJoin').disabled = false;
+}
+function pres(p) { if (ON.room) Promise.resolve(ON.room.presence(p)).catch(() => { }); }
+function leaveOnline() {
+  if (ON.room) { const r = ON.room; ON.room = null; try { r.presence({ n: null, g: null, b: null, sc: null }); } catch (e) { } setTimeout(() => { try { r.leave && r.leave(); } catch (e) { } }, 150); }
+  if (ON.unsub) try { ON.unsub(); } catch (e) { }
+  ON.unsub = null; ON.host = false; ON.g = null; ON.rb = null; S.online = false; ON.peers = new Map();
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+}
+function hostPeer() { let best = null; ON.peers.forEach((p, id) => { const g = p.g; if (g && g.h && (!best || id < best.id)) best = { id, g }; }); return best; }
+function onPeers(ch) {
+  const ps = (ch && ch.peers) || [], now = Date.now(), m = new Map();
+  ps.forEach(p => { if (p.isMe) ON.me = p.peer; m.set(p.peer, p.presence || {}); });
+  ON.peers = m;
+  if (ON.host) { // the host keeps the seat order: whoever arrives fills the next of four seats while the room waits
+    const g = ON.g; let ch2 = false;
+    if (g.ph === 'lobby') {
+      const before = g.ids.join();
+      g.ids = g.ids.filter(id => m.has(id) && m.get(id).n);
+      if (ON.me && !g.ids.includes(ON.me)) g.ids.unshift(ON.me);
+      m.forEach((p, id) => { if (p.n && !g.ids.includes(id) && g.ids.length < 4) g.ids.push(id); });
+      g.nm = g.ids.map(id => (m.get(id) || {}).n || 'Player');
+      ch2 = before !== g.ids.join() || JSON.stringify(g.nm) !== JSON.stringify(ON._nm); ON._nm = g.nm.slice();
+    }
+    if (ch2) pres({ g: Object.assign({}, g) });
+  } else {
+    const hp = hostPeer();
+    if (hp && hp.g.ph === 'play' && hp.g.r > ON.round && hp.g.ids.includes(ON.me)) { ON.round = hp.g.r; startOnline(hp.g); }
+  }
+  if (S.online) { // the shooter's ball, and the scores everyone keeps for themselves
+    fillScores(S.hole - 1);
+    S.players.forEach(Q => { if (m.has(Q.id)) delete ON.gone[Q.id]; else if (!ON.gone[Q.id]) ON.gone[Q.id] = now; });
+  }
+  if ($('online').classList.contains('on')) renderLobby();
+}
+function renderLobby() {
+  if (!ON.room) return;
+  const hp = ON.host ? { id: ON.me, g: ON.g } : hostPeer(), g = hp && hp.g;
+  $('onCodeBig').textContent = ON.code;
+  const ids = g ? g.ids : [];
+  $('onPlayers').innerHTML = ids.map((id, i) => { const p = ON.peers.get(id) || {}; return `<li><span class="dot" style="background:${PCOL[i % 4]}"></span>${esc(p.n || (g.nm && g.nm[i]) || 'Player')}${id === (hp && hp.id) ? ' <small>host</small>' : ''}${id === ON.me ? ' <small>you</small>' : ''}</li>`; }).join('') || '<li class="w">Waiting…</li>';
+  const K = g && C.courses[g.c]; $('onCourseV').textContent = K ? K.name : '…'; $('onDiffV').textContent = g && DIFFS[g.d] ? DIFFS[g.d].label : '…';
+  $('onCourse').disabled = $('onDiff').disabled = !ON.host; $('onGo').style.display = ON.host ? '' : 'none';
+  const waited = Date.now() - ON.joinedAt;
+  onNote(ON.host ? (ids.length < 2 ? 'Send the invite link to up to three friends. They can be anywhere. You can also start on your own.' : 'Ready when you are.')
+    : !g ? (waited < 8000 ? 'Looking for the host…' : 'No host in room ' + ON.code + ' yet. The host needs the game open on screen: if they switched apps to send the link, ask them to come back to it.' + (inApp ? ' You’re in ' + inApp + '’s built-in browser, which can block this: open the link in Safari or Chrome.' : ''))
+      : !ids.includes(ON.me) ? (ids.length >= 4 ? 'This room is full (four players).' : 'Joining…') : g.ph === 'play' ? 'A round is under way. You’ll join the next one.' : 'Waiting for ' + ((ON.peers.get(hp.id) || {}).n || 'the host') + ' to start.');
+}
+setInterval(() => { if (ON.room && $('online').classList.contains('on')) renderLobby(); }, 2000);
+function startOnline(g) {
+  const go = () => {
+    DIFF = DIFFS[g.d] ? g.d : DIFF; $('online').classList.remove('on'); $('results').classList.remove('on'); $('menu').classList.remove('on');
+    S.online = true; ON.rb = null; ON.lastSt = ''; ON.gone = {};
+    startRound(g.ids.length, g.nm); S.players.forEach((P, i) => { P.id = g.ids[i]; }); updateHud();
+  };
+  if (g.c !== COURSE && WORLDS[g.c]) loadCourse(g.c, go); else go();
+}
+function hostStart() {
+  const g = ON.g; if (!g || !g.ids.length) return;
+  g.ph = 'play'; g.r++; g.c = COURSE; g.d = DIFF; g.nm = g.ids.map(id => (ON.peers.get(id) || {}).n || 'Player');
+  pres({ g: Object.assign({}, g) }); ON.round = g.r; startOnline(g);
+}
+function hostRestart() { const g = ON.g; g.ids = g.ids.filter(id => ON.peers.has(id)); hostStart(); }
+// the shooter publishes its ball: right away when the state changes, ten times a second while it rolls
+function onlinePub(force) {
+  if (!S.online || !myTurn() || !ON.room || S.state === 'intro' || S.state === 'results' || (S.state === 'done' && !force)) return;
+  const now = performance.now(), moving = S.state === 'roll' || S.state === 'sinking' || S.state === 'pipe';
+  if (!force && S.state === ON.lastSt && now - ON.pubAt < (moving ? 95 : 1500)) return;
+  ON.pubAt = now; ON.lastSt = S.state; ON.seq = (ON.seq || 0) + 1;
+  const me = S.players[S.player];
+  pres({ b: { n: ON.seq, h: S.hole, p: S.player, st: S.state, k: S.strokes, x: +B.x.toFixed(3), z: +B.z.toFixed(3), vx: +B.vx.toFixed(2), vz: +B.vz.toFixed(2), hd: B.hidden ? 1 : 0, sk: +B.sink.toFixed(2), t: +S.time.toFixed(2), su: S.sunk ? 1 : 0, pe: S.state === 'penalty' ? S.pen : null }, sc: me.scores });
+}
+function fillScores(upto) { S.players.forEach(Q => { const q = ON.peers.get(Q.id); if (q && Array.isArray(q.sc) && Q.id !== ON.me) q.sc.forEach((v, i) => { if (v != null && Q.scores[i] == null && i <= upto) Q.scores[i] = v; }); }); }
+function closeIntro() { if (S.state !== 'intro') return; $('intro').classList.remove('on'); document.body.classList.remove('cine'); $('hud').classList.add('on'); const H = H_(); placeBall(H.tee[0], H.tee[1]); CAM.mode = 'follow'; CAM.yaw = lookAheadYaw(H, B.x, B.z); snapCam(); S.state = 'aim'; }
+function onlineTick(dt) {
+  if (myTurn()) { onlinePub(false); return; }
+  const H = H_(), P = S.players[S.player], pp = P && ON.peers.get(P.id);
+  if (pp && pp.b && pp.b !== ON.rb) { ON.rb = pp.b; ON.rbAt = Date.now(); }
+  const rb = ON.rb;
+  // a player who has gone for good: their turns count as the maximum, so the round carries on
+  if (P && ON.gone[P.id] && Date.now() - ON.gone[P.id] > 12000 && S.state !== 'done' && S.state !== 'results') { closeIntro(); S.strokes = H.par + 3; toast(P.name + ' left', 'Their turn counts as ' + S.strokes, 1800); holeDone(false); return; }
+  if (!rb || S.state === 'done' || S.state === 'results') return;
+  if (rb.h > S.hole || (rb.h === S.hole && rb.p > S.player)) { // we missed the end of a turn: catch up
+    fillScores(rb.h - 1); S.players.forEach((Q, i) => { for (let j = 0; j < rb.h; j++) if (Q.scores[j] == null) Q.scores[j] = holes[j].par + 3; });
+    S.hole = rb.h; S.player = rb.p; S.strokes = 0; S.undo = null; $('intro').classList.remove('on'); document.body.classList.remove('cine'); $('hud').classList.add('on');
+    const H2 = H_(); placeBall(H2.tee[0], H2.tee[1]); CAM.mode = 'follow'; CAM.yaw = lookAheadYaw(H2, B.x, B.z); snapCam(); S.state = 'aim'; ballMat.color.set(PCOL[S.player % 4]); updateHud(); return;
+  }
+  if (rb.h !== S.hole || rb.p !== S.player) return;
+  if (rb.st === 'done' && rb.k > 0) { closeIntro(); B.x = rb.x; B.z = rb.z; S.strokes = rb.k; if (rb.su) { SFX.cup(); B.sink = 1; } holeDone(!!rb.su); return; }
+  if (S.state === 'intro' || rb.st === 'intro') return;
+  const age = Math.min(0.2, (Date.now() - ON.rbAt) / 1000);
+  if (rb.st !== S.state) {
+    if (rb.st === 'roll' && S.state === 'aim') SFX.putt(Math.min(1, Math.hypot(rb.vx, rb.vz) / 14));
+    if (rb.st === 'sinking') SFX.cup();
+    if (rb.st === 'penalty' && rb.pe) { if (rb.pe.w) { SFX.splash(); splashAt(rb.pe.x, rb.pe.z); } toast(rb.pe.w ? 'Splash!' : 'Fuori!', P.name + ' · one penalty stroke', 1700); }
+    if (rb.st === 'aim' && S.state !== 'aim') { CAM.yaw = lookAheadYaw(H, rb.x, rb.z); }
+    S.state = rb.st; S.stillT = 0;
+  }
+  if (S.strokes !== rb.k) { S.strokes = rb.k; updateHud(); }
+  const tx = rb.x + (S.state === 'roll' ? rb.vx * age : 0), tz = rb.z + (S.state === 'roll' ? rb.vz * age : 0), far = Math.hypot(tx - B.x, tz - B.z) > 3;
+  const k = far ? 1 : 1 - Math.exp(-dt * 14); B.x += (tx - B.x) * k; B.z += (tz - B.z) * k;
+  B.vx = S.state === 'roll' ? rb.vx : 0; B.vz = S.state === 'roll' ? rb.vz : 0; B.hidden = !!rb.hd; B.sink = rb.sk || 0;
+  if (rb.t != null) { const tt = rb.t + (Date.now() - ON.rbAt) / 1000; if (Math.abs(tt - S.time) > 0.5) S.time = tt; else S.time += (tt - S.time) * 0.1; } // the windmills and horses keep the shooter's time
+}
+$('bOnline').onclick = () => { audioInit(); openOnline(); };
+$('onHost').onclick = () => joinRoom(genCode(), true);
+$('onJoin').onclick = () => { const c = ($('onCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { onNote('Enter the room code your friend sent (five letters and numbers).'); return; } joinRoom(c, false); };
+$('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('onJoin').click(); });
+$('onCopy').onclick = async () => { const url = inviteUrl(); const data = { title: 'Roseto Mini Golf', text: 'Play mini golf with me: room ' + ON.code, url }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share(data); return; } await navigator.clipboard.writeText(url); $('onCopy').textContent = 'Link copied'; setTimeout(() => $('onCopy').textContent = 'Copy invite link', 1800); } catch (e) { onNote('Invite link: ' + url); } };
+$('onCourse').onclick = () => { if (!ON.host) return; const o = ORDER(), k = o[(o.indexOf(COURSE) + 1) % o.length]; if (k === COURSE) return; loadCourse(k, () => { ON.g.c = COURSE; pres({ g: Object.assign({}, ON.g) }); renderLobby(); }); };
+$('onDiff').onclick = () => { if (!ON.host) return; DIFF = DKEYS[(DKEYS.indexOf(DIFF) + 1) % DKEYS.length]; sset('rmg.diff', DIFF); ON.g.d = DIFF; pres({ g: Object.assign({}, ON.g) }); renderLobby(); };
+$('onGo').onclick = () => { audioInit(); hostStart(); };
+$('onBack').onclick = () => { leaveOnline(); $('online').classList.remove('on'); toTitle(); };
+
+loadCourse(COURSE, () => { toTitle(); window.__ready = true; requestAnimationFrame(frame); if (/^#g-[a-z0-9]{4,6}$/i.test(location.hash || '')) openOnline(); });
+window.__game = { ON, get online() { return S.online; }, DIFFS, setDiff: d => { DIFF = d; }, ballScreen, AIM, S, B, CAM, get holes() { return holes; }, shoot, teeOff, startRound, beginHole, camera, scene, loadCourse, get course() { return COURSE; }, get W() { return W; }, renderer };
 })();
