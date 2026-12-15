@@ -1,5 +1,5 @@
 // Offline support: on the first visit every file of the game is cached, so it plays with no connection afterwards.
-const CACHE = 'mgwt-c31038ec1f';
+const CACHE = 'mgwt-a9c84e326b';
 const FILES = [
   "course.js",
   "fonts.css",
@@ -37,7 +37,6 @@ const FILES = [
   "tex/brick_n.jpg",
   "tex/cobble.jpg",
   "tex/cobble_n.jpg",
-  "tex/kit.bin",
   "tex/kit.json",
   "tex/metal.jpg",
   "tex/pavers.jpg",

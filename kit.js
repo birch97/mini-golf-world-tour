@@ -1,10 +1,10 @@
 /* Mini Golf World Tour: the kit pieces (CC0 Quaternius Medieval Village MegaKit), preloaded before the world is built.
-   Textures land in KIT.img, models are read from tex/kit.bin as indexed geometry by KIT.geo(name). */
+   Textures land in KIT.img, models are read from tex/kit.json (base64 geometry) as indexed geometry by KIT.geo(name). */
 (function () {
   const IMG = ['roof', 'roof_n', 'plaster', 'plaster_n', 'stucco', 'brick', 'brick_n', 'pavers', 'cobble', 'cobble_n', 'woodtrim', 'woodtrim_n', 'rocktrim', 'metal'];
   const K = window.KIT = { img: {}, meta: null, bin: null, cache: {} };
   const one = (n, ext) => new Promise(ok => { const im = new Image(); im.onload = () => { K.img[n] = im; ok(); }; im.onerror = () => ok(); im.src = 'tex/' + n + ext; });
-  const models = Promise.all([fetch('tex/kit.json').then(r => r.json()), fetch('tex/kit.bin').then(r => r.arrayBuffer())]).then(([m, b]) => { K.meta = m; K.bin = b; }).catch(() => { });
+  const models = fetch('tex/kit.json').then(r => r.json()).then(j => { const s = atob(j.bin), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); K.meta = j.meta; K.bin = u.buffer; }).catch(() => { });
   const all = Promise.all([...IMG.map(n => one(n, '.jpg')), one('vine', '.png'), models]);
   K.ready = Promise.race([all, new Promise(ok => setTimeout(ok, 12000))]);
   K.has = n => !!(K.meta && K.meta[n]);
