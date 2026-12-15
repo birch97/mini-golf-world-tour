@@ -21,4 +21,4 @@ The relay addresses are at the top of `net.js` (`wss://broker.emqx.io:8084/mqtt`
 
 ## Files
 
-Plain static files, no build step: `index.html`, the game scripts (`net.js`, `course.js`, `toscana.js`, `toscana3d.js`, `game.js`), `vendor/mqtt.min.js` (MQTT.js, MIT licence), `vendor.js` (three.js 0.159, MIT licence), the Barlow and Cormorant Garamond fonts (SIL Open Font Licence) and `sw.js` for offline play.
+Plain static files, no build step: `index.html`, the game scripts (`kit.js`, `net.js`, `course.js`, `toscana.js`, `toscana3d.js`, `game.js`), `vendor/mqtt.min.js` (MQTT.js, MIT licence), `vendor.js` (three.js 0.159, MIT licence), the Barlow and Cormorant Garamond fonts (SIL Open Font Licence) the textures and models in `tex/` (from the Quaternius Medieval Village MegaKit, CC0, recoloured and reworked for the courses) and `sw.js` for offline play.

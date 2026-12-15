@@ -12,11 +12,28 @@ function bx(p, m, w, h, d, x, y, z, ry = 0) { const o = new T.Mesh(UB, m); o.sca
 function cy(p, m, r, h, x, y, z, geo, rt) { const o = new T.Mesh(geo || UC, m); o.scale.set(r, h, rt == null ? r : rt); o.position.set(x, y, z); p.add(o); return o; }
 function sp(p, m, sx, sy, sz, x, y, z) { const o = new T.Mesh(US, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); p.add(o); return o; }
 function mesh(p, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; }
+/* terracotta coppi roofs: real slope-aligned tile UVs (1 UV = 1.6 m of the kit's round-tile sheet), with a ridge of capping tiles */
+const TS = 1.6;
+function quadsGeo(faces) { // faces: [[a, b, c, d?], u axis, slope origin] -> flat-shaded geometry with u along the eave and v up the slope
+  const P = [], U = [];
+  for (const f of faces) {
+    const [pts, eu] = f, o = pts[0], tri = pts.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    const e = new T.Vector3(...eu).normalize(), n = new T.Vector3().subVectors(new T.Vector3(...pts[1]), new T.Vector3(...o)).cross(new T.Vector3().subVectors(new T.Vector3(...pts[2]), new T.Vector3(...o))).normalize(), up = new T.Vector3().crossVectors(n, e);
+    for (const i of tri) { const q = new T.Vector3(...pts[i]).sub(new T.Vector3(...o)); P.push(...pts[i]); U.push(q.dot(e) / TS, q.dot(up) / TS); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
+}
+function gableGeo(w, h, d) { const a = w / 2, b = d / 2; return quadsGeo([
+  [[[a, 0, b], [a, 0, -b], [0, h, -b], [0, h, b]], [0, 0, -1]], [[[-a, 0, -b], [-a, 0, b], [0, h, b], [0, h, -b]], [0, 0, 1]],
+  [[[-a, 0, b], [a, 0, b], [0, h, b]], [1, 0, 0]], [[[a, 0, -b], [-a, 0, -b], [0, h, -b]], [-1, 0, 0]]]); }
+function hipGeo(w, d, h) { const a = w / 2, b = d / 2, t = [0, h, 0]; return quadsGeo([
+  [[[-a, 0, b], [a, 0, b], t], [1, 0, 0]], [[[a, 0, b], [a, 0, -b], t], [0, 0, -1]], [[[a, 0, -b], [-a, 0, -b], t], [-1, 0, 0]], [[[-a, 0, -b], [-a, 0, b], t], [0, 0, 1]]]); }
 function gable(p, m, w, h, d, x, y, z, ry = 0) { // triangular prism, base w wide, h tall, d deep (along local z), base at y
+  if (m === MT.roof && MT.coppi) { const o = mesh(p, gableGeo(w * 1.04, h, d * 1.03), MT.coppi, x, y, z, 0, ry, 0); const r = cy(o, MT.coppi, 0.07 + w * 0.012, d * 1.05, 0, h + 0.01, 0, UC8); r.rotation.x = Math.PI / 2; return o; }
   const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0);
   const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return mesh(p, g, m, x, y, z, 0, ry, 0);
 }
-function hipRoof(p, m, w, d, h, x, y, z, ry = 0) { const o = new T.Mesh(new T.ConeGeometry(Math.SQRT1_2, 1, 4, 1), m); o.rotation.y = ry + Math.PI / 4; o.scale.set(w, h, d); o.position.set(x, y + h / 2, z); p.add(o); return o; }
+function hipRoof(p, m, w, d, h, x, y, z, ry = 0) { if (m === MT.roof && MT.coppi) return mesh(p, hipGeo(w, d, h), MT.coppi, x, y, z, 0, ry, 0); const o = new T.Mesh(new T.ConeGeometry(Math.SQRT1_2, 1, 4, 1), m); o.rotation.y = ry + Math.PI / 4; o.scale.set(w, h, d); o.position.set(x, y + h / 2, z); p.add(o); return o; }
 function arch(p, m, r, tube, x, y, z, ry = 0, arc = Math.PI) { const g = new T.TorusGeometry(r, tube, 6, 14, arc); return mesh(p, g, m, x, y, z, 0, ry, 0); }
 function merlons(p, m, len, y, x0, z0, ax, n, s = 0.5, h = 0.6, d = 0.35, ry = 0) { for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5; bx(p, m, ax ? s : d, h, ax ? d : s, x0 + (ax ? t * len : 0), y + h / 2, z0 + (ax ? 0 : t * len), ry); } }
 function ringOf(n, r, fn) { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; fn(Math.cos(a) * r, Math.sin(a) * r, a, k); } }
@@ -38,7 +55,7 @@ const MT = {};
 function mats() {
   if (MT.ok) return; MT.ok = 1;
   MT.pietra = wm({ map: TX.rustic, roughness: 0.9 }, 6); MT.pietra.normalMap = TX.rustic && M.wall.stone.normalMap;
-  MT.brick = wm({ map: TX.brick, roughness: 0.85 }, 3); MT.marble = wm({ map: TX.marble, roughness: 0.4 }, 7); MT.poly = wm({ map: TX.poly, roughness: 0.45 }, 4.2);
+  MT.brick = wm({ map: TX.brick, roughness: 0.85 }, TX.brick.userData.n ? 1.9 : 3); MT.marble = wm({ map: TX.marble, roughness: 0.4 }, 7); MT.poly = wm({ map: TX.poly, roughness: 0.45 }, 4.2);
   MT.bands = wm({ map: TX.bands, roughness: 0.45 }, 4.5); MT.bandsL = wm({ map: TX.bands, color: '#f4f0ea', roughness: 0.5 }, 9);
   MT.roof = wm({ map: TX.roof, roughness: 0.75 }, 3); MT.dome = wm({ map: TX.roof, color: '#e09a78', roughness: 0.7 }, 1.6);
   MT.trav = wm({ map: TX.trav, roughness: 0.85 }, 6); MT.travW = wm({ map: TX.trav, color: '#fffaf0', roughness: 0.8 }, 6);
@@ -59,6 +76,26 @@ function mats() {
   MT.paving = wm({ map: TX.stone, color: '#d8cfbf', roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, 5);
   MT.leaf = std({ color: '#ffffff', roughness: 0.9, flatShading: true, vertexColors: true });
   MT.black = std({ color: '#141414', roughness: 0.6 });
+  // the kit's textures: normal maps on roofs, plaster, brick and paving, and materials for the kit's own models
+  const N = (m, t, sc = 1) => { if (t && t.userData && t.userData.n) { m.normalMap = A.nrm(t); m.normalScale = new T.Vector2(sc, sc); } return m; };
+  if (TX.roof.userData.n) { MT.coppi = N(std({ map: TX.roof, roughness: 0.72 }), TX.roof); N(MT.roof, TX.roof); N(MT.dome, TX.roof, 0.7); }
+  N(MT.brick, TX.brick); MT.stucco.forEach(m => N(m, TX.plaster, 0.6));
+  if (TX.cobble !== TX.stone) { MT.paving.map = TX.cobble; MT.paving.color.set('#d6cdbf'); MT.paving.roughness = 1; MT.paving.userData.wuv = 2.1; N(MT.paving, TX.cobble, 0.8); }
+  MT.kWood = N(std({ map: TX.woodK, roughness: 0.75 }), TX.woodK); MT.kShut = N(std({ map: TX.woodK, color: '#8fc28a', roughness: 0.7 }), TX.woodK);
+  MT.kRock = std({ map: TX.rockK, roughness: 0.9 }); MT.kIron = std({ map: TX.metalK, color: '#9a9590', metalness: 0.55, roughness: 0.45 });
+  MT.kVine = TX.vine ? std({ map: TX.vine, alphaTest: 0.5, side: T.DoubleSide, color: '#b9d08f', roughness: 0.85 }) : null;
+}
+/* the kit's models (Quaternius Medieval Village MegaKit, CC0), recoloured with our materials */
+const kitOK = n => !!(window.KIT && window.KIT.has(n));
+function kp(p, name, x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, over = {}) {
+  if (!kitOK(name)) return null; const KM = { MI_WoodTrim: MT.kWood, MI_WoodTrim_Wear: MT.kWood, MI_Vine: MT.kVine, MI_RockTrim: MT.kRock, MI_Brick: MT.brick, MI_UnevenBrick: MT.pietra, MI_MetalOrnaments: MT.kIron };
+  const o = G(x, y, z, ry, p); o.scale.set(sx, sy, sz); for (const q of window.KIT.geo(name)) { const m = over[q.m] || over.all || KM[q.m] || MT.kWood; if (m) o.add(new T.Mesh(q.g, m)); } return o;
+}
+function shut(p, x, y, z, ry, w, h, wide) { // open green shutters round a window centred at (x, y, z) on a facade whose outward normal is local +z turned by ry
+  const n = wide ? 'WindowShutters_Wide_Flat_Open' : 'WindowShutters_Thin_Flat_Open'; if (!kitOK(n)) return false;
+  const o = G(x, y, z, ry, p), sx = w / (wide ? 1.36 : 0.85), sy = h / 1.43, sz = Math.min(sx, sy);
+  kp(o, n, 0, -1.805 * sy, -0.13 * sz, 0, sx, sy, sz, { all: MT.kShut });
+  bx(o, MT.travW, w + 0.16, 0.07, 0.14, 0, -h / 2 - 0.04, 0.06); return true; // and a stone sill
 }
 
 /* ---------------- land and water ---------------- */
@@ -181,7 +218,7 @@ function bridge(g, wet) {
 /* ---------------- landmarks, hole by hole ---------------- */
 const Gf = (H, f, lx = 0, ly = 0, dy = 0, p) => { const [x, y, z] = at3(H, f, lx, ly); return G(x, y + dy, z, holeAng(H, f), p); };
 const wy = (g, lx, lz) => { const v = new T.Vector3(lx, 0, lz).applyAxisAngle(new T.Vector3(0, 1, 0), g.rotation.y).add(g.position); return v; };
-function pave(poly, m, y) { const ge = shapeGeo(poly, Math.max(y, 0.17)); const ms = new T.Mesh(ge, m || MT.paving); ms.receiveShadow = true; A.W.add(ms); return ms; }
+function pave(poly, m, y) { const ge = shapeGeo(poly, Math.max(y, 0.17)), ws = (m || MT.paving).userData.wuv; if (ws && ge.attributes.uv) { const P = ge.attributes.position, U = ge.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / ws, P.getZ(i) / ws); } const ms = new T.Mesh(ge, m || MT.paving); ms.receiveShadow = true; A.W.add(ms); return ms; }
 function lathe(prof, seg) { return new T.LatheGeometry(prof.map(([r, y]) => new T.Vector2(r, y)), seg); }
 function tower(g, m, w, d, h, x, y, z, o = {}) { // a medieval tower with slit windows and an optional crown
   bx(g, m, w, h, d, x, y + h / 2, z, o.ry || 0);
@@ -209,7 +246,7 @@ function ponteVecchio(H) {
     const h = 3.3 + ((k * 37) % 10) / 9, m = MT.stucco[k % 6], x = side * 4.08;
     bx(g, m, 3.0, h, 1.84, x, top + h / 2, z); bx(g, MT.roof, 3.4, 0.16, 2.0, x, top + h + 0.08, z);
     bx(g, MT.woodD, 0.08, 1.9, 1.3, side * 2.55, top + 1.35, z); bx(g, MT.gold, 0.06, 0.22, 1.1, side * 2.53, top + 2.55, z);
-    bx(g, MT.dark, 0.1, 0.62, 0.5, side * 5.6, top + h - 0.9, z); for (const q of [-1, 1]) bx(g, MT.shutter, 0.08, 0.66, 0.24, side * 5.62, top + h - 0.9, z + q * 0.38);
+    bx(g, MT.dark, 0.1, 0.62, 0.5, side * 5.6, top + h - 0.9, z); if (!shut(g, side * 5.64, top + h - 0.9, z, side * Math.PI / 2, 0.5, 0.64)) for (const q of [-1, 1]) bx(g, MT.shutter, 0.08, 0.66, 0.24, side * 5.62, top + h - 0.9, z + q * 0.38);
     if (k % 3 !== 0) { bx(g, m, 1.15, 1.35, 1.6, side * 6.15, top + h - 1.1, z); bx(g, MT.roof, 1.3, 0.12, 1.75, side * 6.2, top + h - 0.38, z); for (const q of [-0.6, 0.6]) { const b = bx(g, MT.woodD, 0.14, 1.3, 0.14, side * 6.05, top + h - 2.25, z + q); b.rotation.z = side * 0.55; } }
   }
   // the Vasari Corridor along the top of the east shops, on arches over the terrace
@@ -332,6 +369,8 @@ function porcellino(H) {
     for (const q of [-1, 1]) bx(s, MT.woodD, 0.08, 2.6, 0.08, q * o.hx * 0.9, 1.3, Math.sign(o.hz) * 0);
     const a = bx(s, awn, o.hx * 2.2, 0.06, o.hz * 2.6, 0, 2.6, 0); a.rotation.x = 0.12;
   });
+  { let n = 0; for (const [x, z, r] of [[88.6, 25.6, 0.4], [87.6, 20.4, -0.3], [118.2, 8.2, 0.2], [118.3, 20.6, -0.5], [101.2, 8.0, 0.9], [96.5, 27.8, 0.1]]) { if (!free(x, z, 1.2, 0.2)) continue; const y = gH(x, z);
+      if (n++ === 0) kp(g, 'Prop_Wagon', x, y, z, r + 1.2, 0.8); else { kp(g, 'Prop_Crate', x, y, z, r, 0.5); if (n % 2) kp(g, 'Prop_Crate', x + 0.12, y + 0.53, z - 0.05, r + 0.5, 0.42); } } }
   // the boar, sitting behind the cup with its golden snout over the grate
   { const B = Gf(H, 1, 0, 0, 0, g), m = MT.bronzeG;
     sp(B, m, 1.7, 1.25, 1.05, 1.55, 1.25, 0); sp(B, m, 1.1, 0.9, 1.0, 2.6, 0.9, 0); // body and haunches
@@ -573,7 +612,7 @@ function campo(H) {
     fountains.push({ x: fx - 0.2, y: fy + 0.2, z: fz, r: 0.4, h: 0.5, sp: 1.3 }); foot(fx - 1, fz - 3, fx + 1.3, fz + 3); }
   // the curved row of palazzi round the Campo, leaving a street for the lane
   let k = 0; for (let a = -82; a <= 84; a += 7.5) { if (a > 42 && a < 74) continue; k++; const r = 13.6 + (k % 2) * 0.6, ar = a * Math.PI / 180, x = P0.x + Math.cos(ar) * r, z = P0.z + Math.sin(ar) * r, y = gH(x, z) - 0.2, h = 8 + ((k * 7) % 5); const b = G(x, y, z, -ar, g);
-    bx(b, MT.stucco[k % 6], 3.4, h, 2.1 * r / 13.6 + 0.35, 0, h / 2, 0); hipRoof(b, MT.roof, 3.8, 2.6, 1.0, 0, h, 0); for (let fl = 1; fl < h / 2.6; fl++) for (const q of [-0.5, 0.5]) { bx(b, MT.dark, 0.1, 0.9, 0.42, -1.72, fl * 2.6 + 0.4, q); bx(b, MT.shutter, 0.1, 0.95, 0.2, -1.74, fl * 2.6 + 0.4, q + 0.33 * Math.sign(q)); } bx(b, MT.dark, 0.1, 1.8, 0.9, -1.72, 0.9, 0); foot(x - 1.7, z - 1.7, x + 1.7, z + 1.7); }
+    bx(b, MT.stucco[k % 6], 3.4, h, 2.1 * r / 13.6 + 0.35, 0, h / 2, 0); hipRoof(b, MT.roof, 3.8, 2.6, 1.0, 0, h, 0); for (let fl = 1; fl < h / 2.6; fl++) for (const q of [-0.5, 0.5]) { bx(b, MT.dark, 0.1, 0.9, 0.42, -1.72, fl * 2.6 + 0.4, q); if (!shut(b, -1.72, fl * 2.6 + 0.4, q, -Math.PI / 2, 0.44, 0.92)) bx(b, MT.shutter, 0.1, 0.95, 0.2, -1.74, fl * 2.6 + 0.4, q + 0.33 * Math.sign(q)); } bx(b, MT.dark, 0.1, 1.8, 0.9, -1.72, 0.9, 0); foot(x - 1.7, z - 1.7, x + 1.7, z + 1.7); }
   bake(g, { occ: true }); foot(px0, pz0, px1, pz1); foot(81, 63, 88, 68);
   // the bell of the Mangia swings for an ace
   const bell = new T.Group(); bell.position.set(tx, y0 + 46.2, tz); A.W.add(bell); add(new T.CylinderGeometry(0.35, 0.75, 1.0, 18, 1, true), MT.bronze, 0, -0.5, 0, 0, { parent: bell }); bells.push(bell);
@@ -598,7 +637,12 @@ function contrade(H) {
     if (inFoot(x, z, 0.6) || laneNear(x, z, 1.5)) continue;
     const h = 8 + ((k * 7) % 6), y = Math.min(gH(x, z), H.h(F.x, F.z)) - 0.25, b = G(x, y, z, -F.a, g), m = k % 3 ? MT.stucco[k % 6] : MT.brick;
     bx(b, m, 2.45, h, 2.8, 0, h / 2, 0); gable(b, MT.roof, 3.1, 0.9, 2.6, 0, h, 0, Math.PI / 2);
-    for (let fl = 1; fl < h / 2.5; fl++) { bx(b, MT.dark, 0.6, 0.85, 0.1, 0, fl * 2.5 + 0.5, -side * 1.41); for (const q of [-1, 1]) bx(b, MT.shutter, 0.24, 0.9, 0.1, q * 0.44, fl * 2.5 + 0.5, -side * 1.43); }
+    const fr = side > 0 ? Math.PI : 0;
+    for (let fl = 1; fl < h / 2.5; fl++) { bx(b, MT.dark, 0.6, 0.85, 0.1, 0, fl * 2.5 + 0.5, -side * 1.41); if (!shut(b, 0, fl * 2.5 + 0.5, -side * 1.4, fr, 0.62, 0.88)) for (const q of [-1, 1]) bx(b, MT.shutter, 0.24, 0.9, 0.1, q * 0.44, fl * 2.5 + 0.5, -side * 1.43); }
+    // kit dressing: a stone balcony on the first floor, a chimney, ivy down a corner
+    if (k % 4 === 1 && kitOK('Balcony_Simple_Straight')) { const bl = G(0, 2.48, -side * 1.4, fr, b); bx(bl, MT.travW, 1.4, 0.12, 0.55, 0, 0, 0.27); kp(bl, 'Balcony_Simple_Straight', 0, 0.06, 0.5 - 0.62, 0, 0.66, 0.8, 0.62, { all: MT.travW }); }
+    if (k % 2 === 0) kp(b, 'Prop_Chimney', ((k * 13) % 3 - 1) * 0.55, h + 0.15, side * 0.6, 0, 0.32, 0.36, 0.32, { MI_Brick: m });
+    if (k % 5 === 2 && MT.kVine) kp(b, 'Prop_Vine2', 0.85 * (k % 2 ? 1 : -1), 3.4, -side * 1.41, fr, 1.3);
     foot(x - 1.4, z - 1.4, x + 1.4, z + 1.4);
     if (k % 3 === 0) { const c = colors[k % colors.length], pole = bx(b, MT.iron, 0.05, 0.05, 1.6, 0, 6.5, -side * 2.1); const tex = ctex(32, 96, (cg, w, hh) => { cg.fillStyle = c[0]; cg.fillRect(0, 0, w, hh); cg.fillStyle = c[1]; cg.fillRect(0, 0, w / 2, hh / 2); cg.fillRect(w / 2, hh / 2, w / 2, hh / 2); }); const fl = new T.Mesh(new T.PlaneGeometry(0.7, 2.0), new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: 0.8 })); fl.position.set(x - F.tz * -side * 2.6, y + 5.5, z + F.tx * -side * 2.6); fl.rotation.y = -F.a + Math.PI / 2; fl.castShadow = true; A.W.add(fl); banners.push({ fl, ph: k, ry: fl.rotation.y }); }
   }
@@ -667,7 +711,8 @@ function cena(H) {
   // the casale: the clubhouse farmhouse with its dovecote tower and pergola
   { const [cx, cz] = S.CASALE, y = gH(cx, cz), c = G(cx, y, cz, 0, g);
     bx(c, MT.pietra, 9, 6.4, 7.6, 0, 3.2, 0); hipRoof(c, MT.roof, 9.8, 8.4, 2.0, 0, 6.4, 0); bx(c, MT.pietra, 3.2, 11, 3.2, -3.2, 5.5, -2.2); hipRoof(c, MT.roof, 3.8, 3.8, 1.4, -3.2, 11, -2.2);
-    for (const y2 of [1.6, 4.6]) for (const x of [-2.6, 0, 2.6]) { bx(c, MT.dark, 0.7, 1.1, 0.1, x, y2, 3.82); for (const q of [-1, 1]) bx(c, MT.shutter, 0.32, 1.15, 0.1, x + q * 0.52, y2, 3.84); }
+    for (const y2 of [1.6, 4.6]) for (const x of [-2.6, 0, 2.6]) { bx(c, MT.dark, 0.7, 1.1, 0.1, x, y2, 3.82); if (!(x === 0 && y2 < 2) && !shut(c, x, y2, 3.8, 0, 0.72, 1.12)) for (const q of [-1, 1]) bx(c, MT.shutter, 0.32, 1.15, 0.1, x + q * 0.52, y2, 3.84); }
+    kp(c, 'Prop_Chimney', 2.6, 7.2, -1.2, 0, 0.5, 0.45, 0.5, { MI_Brick: MT.pietra }); if (MT.kVine) { kp(c, 'Prop_Vine6', 3.2, 2.3, 3.8, 0, 0.9); kp(c, 'Prop_Vine2', -4.56, 5.6, 1.4, -Math.PI / 2, 1.2); }
     for (const x of [-3, 3]) bx(c, MT.dark, 0.1, 1.1, 0.7, -4.52, 4.6, x * 0.6); bx(c, MT.woodD, 1.4, 2.4, 0.1, 0, 1.2, 3.84 + 0 * 0);
     for (let k = 0; k < 3; k++) bx(c, MT.dark, 0.3, 0.4, 0.1, -3.2 + (k - 1) * 0.7, 9.8, -0.58);
     const sign = new T.Mesh(new T.PlaneGeometry(6.4, 1.1), new T.MeshStandardMaterial({ roughness: 0.6, map: ctex(512, 88, (cg, w, h) => { cg.fillStyle = '#1d3527'; cg.fillRect(0, 0, w, h); cg.strokeStyle = '#d9a441'; cg.lineWidth = 5; cg.strokeRect(4, 4, w - 8, h - 8); cg.fillStyle = '#f3ede1'; cg.font = '700 30px "Barlow Condensed", Jost, sans-serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText('MINI GOLF WORLD TOUR · TOSCANA', w / 2, h / 2 + 2); }) }));

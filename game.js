@@ -90,16 +90,28 @@ TX.rustic = ctex(256, 128, (g, w, h) => { g.fillStyle = '#7d6a55'; g.fillRect(0,
 function flagTex(n) { return ctex(128, 80, (g, w, h) => { g.fillStyle = PAL()[n % 2 ? 0 : 1]; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#fff'; g.font = '700 50px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), w / 2, h / 2 + 3); }); }
 function signTex(n, name) { return ctex(256, 160, (g, w, h) => { g.fillStyle = '#fbf6e9'; g.fillRect(0, 0, w, h); g.fillStyle = PAL()[n % 2 ? 1 : 0]; g.fillRect(10, 10, 92, 92); g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.strokeRect(16, 16, 80, 80); g.fillStyle = '#fff'; g.font = '700 56px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 56, 60); g.fillStyle = '#13202c'; g.textAlign = 'left'; g.font = '600 22px Jost, sans-serif'; const words = name.split(' '); let line = '', y = 128, lines = []; words.forEach(wd => { if (g.measureText(line + wd).width > 230) { lines.push(line); line = ''; } line += wd + ' '; }); lines.push(line); if (lines.length > 1) y = 118; lines.slice(0, 2).forEach((l, i) => g.fillText(l.trim(), 12, y + i * 26)); g.font = '600 26px Jost, sans-serif'; g.fillStyle = PAL()[0]; g.fillText('Par ' + holes[n - 1].par, 116, 44); g.fillStyle = '#55636f'; g.font = '500 20px Jost, sans-serif'; g.fillText(Math.round(holes[n - 1].L) + ' ft', 116, 78); }); }
 
-/* normal maps derived from the colour textures, for crisper surfaces */
+/* the kit's painted PBR textures (terracotta coppi, plaster, brick, cobbles, wood and iron trims), colour-matched to our palette */
+const KI = (window.KIT && window.KIT.img) || {};
+function ktex(n, like, srgb = true) {
+  const im = KI[n]; if (!im) return like || null;
+  const t = new T.Texture(im); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; if (srgb) t.colorSpace = T.SRGBColorSpace;
+  if (like) t.repeat.copy(like.repeat); if (KI[n + '_n']) t.userData.n = KI[n + '_n']; t.needsUpdate = true; return t;
+}
+TX.roof = ktex('roof', TX.roof); TX.stucco = ktex('stucco', TX.stucco); TX.plaster = ktex('plaster', TX.plaster); TX.brick = ktex('brick', TX.brick); TX.pavers = ktex('pavers', TX.pavers);
+if (KI.plaster_n) TX.stucco.userData.n = KI.plaster_n; if (KI.brick_n) TX.pavers.userData.n = KI.brick_n;
+TX.cobble = ktex('cobble', TX.stone); TX.woodK = ktex('woodtrim', TX.wood); TX.rockK = ktex('rocktrim', TX.stone); TX.metalK = ktex('metal', TX.iron); TX.vine = ktex('vine');
+/* normal maps derived from the colour textures, for crisper surfaces (the kit textures bring their own) */
 function nrm(tex, str = 2) {
-  const cv = tex.image, w = cv.width, h = cv.height, src = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  if (tex.userData && tex.userData.n) { const t = new T.Texture(tex.userData.n); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat = tex.repeat; t.offset = tex.offset; t.needsUpdate = true; return t; }
+  let cv = tex.image; if (!cv.getContext) { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, 0, 0, 256, 256); cv = c; }
+  const w = cv.width, h = cv.height, src = cv.getContext('2d').getImageData(0, 0, w, h).data;
   const L = new Float32Array(w * h); for (let i = 0; i < w * h; i++) L[i] = (src[i * 4] * 0.3 + src[i * 4 + 1] * 0.59 + src[i * 4 + 2] * 0.11) / 255;
   const out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d'), im = g.createImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const dx = (L[y * w + (x + 1) % w] - L[y * w + (x - 1 + w) % w]) * str, dy = (L[((y + 1) % h) * w + x] - L[((y - 1 + h) % h) * w + x]) * str;
     const l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; im.data[i] = (-dx / l * 0.5 + 0.5) * 255; im.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; im.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[i + 3] = 255;
   }
-  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(out); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.copy(tex.repeat); return t;
+  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(out); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat = tex.repeat; t.offset = tex.offset; return t;
 }
 const withN = (m, str = 2, sc = 1) => { m.normalMap = nrm(m.map, str); m.normalScale = new T.Vector2(sc, sc); return m; };
 /* ---------------- materials ---------------- */
@@ -120,6 +132,34 @@ M.pavers = withN(std({ map: TX.pavers, roughness: 0.85, polygonOffset: true, pol
 M.sand = std({ map: TX.sand, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 M.asphalt = std({ map: TX.asphalt, roughness: 0.95 });
 M.stucco = withN(std({ map: TX.stucco }), 2, 0.5); M.roof = withN(std({ map: TX.roof, roughness: 0.7 }), 4, 1);
+/* coppi hip roofs with slope-aligned tile UVs, and the kit's models (Quaternius Medieval Village MegaKit, CC0) in our colours */
+function hipRoofGeo(w, d, h, ts = 1.6) {
+  const a = w / 2, b = d / 2, t = [0, h, 0], P = [], U = [];
+  for (const [p0, p1, eu] of [[[-a, 0, b], [a, 0, b], [1, 0, 0]], [[a, 0, b], [a, 0, -b], [0, 0, -1]], [[a, 0, -b], [-a, 0, -b], [-1, 0, 0]], [[-a, 0, -b], [-a, 0, b], [0, 0, 1]]]) {
+    const o = new T.Vector3(...p0), e = new T.Vector3(...eu), n = new T.Vector3(...p1).sub(o).cross(new T.Vector3(...t).sub(o)).normalize(), up = new T.Vector3().crossVectors(n, e);
+    for (const q of [p0, p1, t]) { const v = new T.Vector3(...q).sub(o); P.push(...q); U.push(v.dot(e) / ts, v.dot(up) / ts); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
+}
+const KMAT = {};
+function kitMat(n) {
+  if (KMAT[n]) return KMAT[n];
+  const wood = () => { const m = std({ map: TX.woodK, roughness: 0.75 }); if (TX.woodK.userData.n) m.normalMap = nrm(TX.woodK); return m; };
+  return KMAT[n] = n === 'shutter' ? Object.assign(wood(), {}) : n === 'MI_Vine' ? std({ map: TX.vine, alphaTest: 0.5, side: T.DoubleSide, color: '#b9d08f' }) : n === 'MI_RockTrim' ? std({ map: TX.rockK, roughness: 0.9 }) : n === 'MI_MetalOrnaments' ? std({ map: TX.metalK, color: '#9a9590', metalness: 0.55, roughness: 0.45 }) : n === 'MI_Brick' ? M.brick : wood();
+}
+function kitAdd(name, x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, over = {}, parent) {
+  const K = window.KIT; if (!K || !K.has(name)) return null;
+  const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.set(sx, sy, sz);
+  for (const q of K.geo(name)) { const m = new T.Mesh(q.g, over[q.m] || over.all || kitMat(q.m)); m.castShadow = m.receiveShadow = true; g.add(m); }
+  (parent || W).add(g); return g;
+}
+function kitShutters(x, y, z, ry, w, h, parent) { // open shutters (and a stone sill) round a window centred at (x, y, z), facade normal = +z turned by ry
+  const K = window.KIT; if (!K || !K.has('WindowShutters_Thin_Flat_Open')) return false;
+  if (!KMAT.shutter) { kitMat('shutter'); KMAT.shutter.color.set('#8fc28a'); }
+  const o = new T.Group(); o.position.set(x, y, z); o.rotation.y = ry; (parent || W).add(o); const sx = w / 0.85, sy = h / 1.43, sz = Math.min(sx, sy);
+  kitAdd('WindowShutters_Thin_Flat_Open', 0, -1.805 * sy, -0.13 * sz, 0, sx, sy, sz, { all: KMAT.shutter }, o);
+  add(new T.BoxGeometry(w + 0.2, 0.08, 0.16), M.trav, 0, -h / 2 - 0.04, 0.07, 0, { parent: o }); return true;
+}
 M.stoneB = withN(std({ map: TX.stone }), 4, 1); M.rockB = withN(std({ map: TX.rock, roughness: 0.95 }), 4, 1);
 M.woodB = withN(std({ map: TX.wood, roughness: 0.75 }), 3, 0.8); M.timberB = withN(std({ map: TX.timber }), 3, 0.8);
 M.white = std({ color: '#f4efe4', roughness: 0.6 }); M.dark = std({ color: '#1c1c1c', roughness: 0.6 });
@@ -340,7 +380,7 @@ function buildSite() {
   [[127, 132], [137, 137], [146, 131], [156, 137], [163, 131]].forEach(([x, z], i) => { umbrella(x, z, i % 2 ? TX.stripeR : TX.stripe, 2.6); add(new T.BoxGeometry(2.2, 0.3, 5), std({ color: i % 2 ? '#f6f1e6' : '#2c6fb3' }), x + 2.2, 0.6, z + 0.5, 0.2); });
   // belvedere bench, pump house
   add(new T.BoxGeometry(5, 0.3, 1.6), M.woodB, 56.5, groundH(56.5, 33.8) + 1.4, 33.8, 0); add(new T.BoxGeometry(5, 1.4, 0.2), M.woodB, 56.5, groundH(56.5, 33.8) + 2.1, 34.6, 0);
-  add(new T.BoxGeometry(8, 4.5, 7), M.stoneB, 192, 2.25, 137.5); add(new T.BoxGeometry(8.6, 0.4, 7.6), M.roof, 192, 4.7, 137.5);
+  add(new T.BoxGeometry(8, 4.5, 7), M.stoneB, 192, 2.25, 137.5); if (window.KIT && TX.roof.userData.n) { add(hipRoofGeo(8.9, 7.9, 2.0), M.roof, 192, 4.5, 137.5); kitAdd('Prop_Chimney', 193.6, 4.6, 138.6, 0, 0.42, 0.42, 0.42); } else add(new T.BoxGeometry(8.6, 0.4, 7.6), M.roof, 192, 4.7, 137.5);
   // footbridges
   SITE.FOOTBRIDGES.forEach(([x, z, a]) => { const g = group(x, 0.5, z, -a * Math.PI / 180); add(new T.BoxGeometry(8, 0.3, 4.8), M.woodB, 0, 0, 0, 0, { parent: g }); for (const s of [-1, 1]) { add(new T.BoxGeometry(8, 0.15, 0.15), M.woodB, 0, 1.4, s * 2.4, 0, { parent: g }); for (let k = -3.5; k <= 3.5; k += 1.75) add(new T.BoxGeometry(0.15, 1.4, 0.15), M.woodB, k, 0.7, s * 2.4, 0, { parent: g }); } });
   // calanchi fins
@@ -353,7 +393,11 @@ function buildSite() {
   add(new T.BoxGeometry(23, 0.35, 10.5), M.timberB, 178.5, 0.0, 93.3); M.timberB.map.repeat.set(4, 1);
   add(new T.BoxGeometry(17, 0.35, 19), M.timberB, 179.5, -0.05, 107.5);
   for (const [x, z] of [[167.5, 88.5], [189.5, 88.5], [171, 99], [188, 99], [171, 108], [188, 108], [171, 116.5], [188, 116.5], [178, 104], [178, 114], [167.5, 98], [189.5, 98]]) add(new T.CylinderGeometry(0.3, 0.3, 3.4, 8), M.trunk, x, -1.6, z);
-  add(new T.BoxGeometry(5.5, 5, 5), std({ color: '#c0573e' }), 186.2, 2.6, 91.5); add(new T.ConeGeometry(4.4, 2, 4), M.roof, 186.2, 6.1, 91.5, Math.PI / 4);
+  if (window.KIT && TX.roof.userData.n) { // the trabocco hut: limewashed plaster, green shutters, a coppi roof
+    const hm = std({ map: TX.plaster, color: '#e98a62', roughness: 0.9 }); if (TX.plaster.userData.n) hm.normalMap = nrm(TX.plaster);
+    add(new T.BoxGeometry(5.5, 5, 5), hm, 186.2, 2.6, 91.5); add(hipRoofGeo(6.5, 6.5, 2.1), M.roof, 186.2, 5.1, 91.5);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, x = 186.2 + Math.sin(a) * 2.76, z = 91.5 + Math.cos(a) * 2.76; add(new T.BoxGeometry(0.95, 1.2, 0.06), M.dark, x, 2.9, z, a); kitShutters(x + Math.sin(a) * 0.02, 2.9, z + Math.cos(a) * 0.02, a, 0.95, 1.22); }
+  } else { add(new T.BoxGeometry(5.5, 5, 5), std({ color: '#c0573e' }), 186.2, 2.6, 91.5); add(new T.ConeGeometry(4.4, 2, 4), M.roof, 186.2, 6.1, 91.5, Math.PI / 4); }
   for (const x of [170, 186]) { const a = new T.Vector3(x, 0.2, 89), b = new T.Vector3(x - 1 + (x - 178) * 0.2, 9.5, 72); const l = a.distanceTo(b); const m = add(new T.CylinderGeometry(0.16, 0.22, l, 8), M.trunk, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
   const netM = new T.MeshStandardMaterial({ map: TX.net, transparent: true, side: T.DoubleSide, roughness: 0.9, alphaTest: 0.2 }); TX.net.repeat.set(4, 4);
   const net = add(new T.PlaneGeometry(14, 14, 8, 8), netM, 178, 3, 74, 0, { cast: true }); net.rotation.x = -Math.PI / 2; trabNet = net;
