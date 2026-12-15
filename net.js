@@ -1,4 +1,4 @@
-/* Roseto Mini Golf: online rooms. Adapted from Deal Estate's net-relay.js.
+/* Mini Golf World Tour: online rooms. Adapted from Deal Estate's net-relay.js.
    Every player connects out to the same free MQTT relays over secure WebSockets, so it works on any network
    (cellular, other Wi-Fi, other countries) with no direct device-to-device link and no account.
    The room code is stretched with PBKDF2 into an AES-GCM key and an opaque topic id: the relay sees only ciphertext.
@@ -7,13 +7,13 @@
   'use strict';
   const CFG = window.RMG_NET || {};
   const URLS = window.__mqttUrls || (CFG.relays && CFG.relays.length ? CFG.relays : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']);
-  const NS = 'rosetogolf/v1/';
+  const NS = 'mgwt/v1/';
   const TE = new TextEncoder(), TD = new TextDecoder();
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
   const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   async function deriveRoom(name) {
     const base = await crypto.subtle.importKey('raw', TE.encode(name), 'PBKDF2', false, ['deriveBits']);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: TE.encode('rosetogolf/v1/room'), iterations: 150000, hash: 'SHA-256' }, base, 384));
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: TE.encode('mgwt/v1/room'), iterations: 150000, hash: 'SHA-256' }, base, 384));
     const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
     return { key, topic: NS + Array.from(bits.slice(32, 48), b => b.toString(16).padStart(2, '0')).join('') };
   }
@@ -71,7 +71,7 @@
       URLS.forEach(url => {
         let c;
         try {
-          const opts = { clientId: 'rmg_' + rid(12), clean: true, keepalive: 30, connectTimeout: 9000, reconnectPeriod: 2500, resubscribe: true };
+          const opts = { clientId: 'mgwt_' + rid(12), clean: true, keepalive: 30, connectTimeout: 9000, reconnectPeriod: 2500, resubscribe: true };
           if (CFG.relayUser) { opts.username = CFG.relayUser; opts.password = CFG.relayPass || ''; }
           c = mqtt.connect(url, opts);
         } catch (e) { net.lastErr = String(e && e.message || e); return; }
@@ -139,7 +139,7 @@
     if (!window.claude || !window.claude.use) return null;
     const rm = await Promise.race([window.claude.use('room'), new Promise(r => setTimeout(() => r(null), 8000))]);
     if (!rm || !rm.join) return null;
-    const r = await rm.join('rosetogolf-' + name); net.state = 'ready'; net.role = 'claude'; net.relays = 1;
+    const r = await rm.join('mgwt-' + name); net.state = 'ready'; net.role = 'claude'; net.relays = 1;
     const myId = { v: null };
     return {
       name, viaClaude: true,

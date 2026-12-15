@@ -1,4 +1,4 @@
-/* Roseto Mini Golf: course data, geometry and ball physics (no rendering).
+/* Mini Golf World Tour: course data, geometry and ball physics (no rendering).
    World units are feet. x = east, z = south (the plan's y). Origin = NW corner of the lot. */
 (function (root) {
 'use strict';

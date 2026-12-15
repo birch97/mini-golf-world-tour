@@ -1,4 +1,4 @@
-/* Roseto Mini Golf: rendering, input, camera, audio and game flow. */
+/* Mini Golf World Tour: rendering, input, camera, audio and game flow. */
 (function () {
 'use strict';
 const C = window.Course, T = window.THREE;
@@ -327,7 +327,7 @@ function buildSite() {
   add(new T.BoxGeometry(33, 0.8, 3), M.stucco, 0, 7.8, -11, 0, { parent: ch });
   add(new T.BoxGeometry(33, 0.3, 3.4), M.roof, 0, 8.3, -11.1, 0, { parent: ch });
   for (let x = -12; x <= 12; x += 6) { add(new T.BoxGeometry(2.4, 4, 0.2), M.dark, x, 3.5, -10.05, 0, { parent: ch }); add(new T.BoxGeometry(1, 4, 0.15), std({ color: '#2f6b4a' }), x - 1.75, 3.5, -10.1, 0, { parent: ch }); add(new T.BoxGeometry(1, 4, 0.15), std({ color: '#2f6b4a' }), x + 1.75, 3.5, -10.1, 0, { parent: ch }); }
-  const sign = new T.Mesh(new T.PlaneGeometry(14, 2.2), new T.MeshStandardMaterial({ map: ctex(512, 80, (g, w, h) => { g.fillStyle = '#0a568f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#fff'; g.font = '600 46px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROSETO MINI GOLF', w / 2, h / 2 + 2); }), roughness: 0.6 }));
+  const sign = new T.Mesh(new T.PlaneGeometry(14, 2.2), new T.MeshStandardMaterial({ map: ctex(512, 80, (g, w, h) => { g.fillStyle = '#0a568f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#fff'; g.font = '700 30px "Barlow Condensed", Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MINI GOLF WORLD TOUR · ROSETO', w / 2, h / 2 + 2); }), roughness: 0.6 }));
   sign.position.set(0, 9.6, -12.85); sign.rotation.y = Math.PI; ch.add(sign); sign.rotation.y = 0; sign.position.z = -12.9; sign.scale.x = 1;
   const sign2 = sign.clone(); sign2.position.set(0, 8.5, 10.1); sign2.rotation.y = Math.PI; ch.add(sign2); sign.rotation.y = Math.PI; sign.position.z = -12.6;
   sign.rotation.y = 0; sign.lookAt(100, 9.6, 0);
@@ -1307,7 +1307,7 @@ $('crPrev').onclick = () => stepCourse(-1); $('crNext').onclick = () => stepCour
 addEventListener('keydown', e => { if (!$('title').classList.contains('on') || (e.target && e.target.tagName === 'INPUT')) return; if (e.code === 'BracketLeft' || e.code === 'PageUp') stepCourse(-1); if (e.code === 'BracketRight' || e.code === 'PageDown') stepCourse(1); });
 
 function showLoad() {
-  const K = C.courses[COURSE], L = $('load'); $('lcrest').setAttribute('href', CW.crest); $('lt').innerHTML = (COURSE === 'roseto' ? 'Roseto<small>Mini Golf</small>' : esc(K.name) + '<small>Roseto Mini Golf</small>');
+  const K = C.courses[COURSE], L = $('load'); $('lcrest').setAttribute('href', CW.crest); $('lt').innerHTML = esc(K.name) + '<small>Mini Golf World Tour</small>';
   L.style.display = 'grid'; void L.offsetWidth; L.style.opacity = 1; $('lbar').style.width = '0%';
 }
 function hideLoad() { const L = $('load'); L.style.opacity = 0; setTimeout(() => { if (L.style.opacity === '0') L.style.display = 'none'; }, 850); }
@@ -1466,7 +1466,7 @@ $('bOnline').onclick = () => { audioInit(); openOnline(); };
 $('onHost').onclick = () => joinRoom(genCode(), true);
 $('onJoin').onclick = () => { const c = ($('onCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { onNote('Enter the room code your friend sent (five letters and numbers).'); return; } joinRoom(c, false); };
 $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('onJoin').click(); });
-$('onCopy').onclick = async () => { const url = inviteUrl(); const data = { title: 'Roseto Mini Golf', text: 'Play mini golf with me: room ' + ON.code, url }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share(data); return; } await navigator.clipboard.writeText(url); $('onCopy').textContent = 'Link copied'; setTimeout(() => $('onCopy').textContent = 'Copy invite link', 1800); } catch (e) { onNote('Invite link: ' + url); } };
+$('onCopy').onclick = async () => { const url = inviteUrl(); const data = { title: 'Mini Golf World Tour', text: 'Play Mini Golf World Tour with me: room ' + ON.code, url }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share(data); return; } await navigator.clipboard.writeText(url); $('onCopy').textContent = 'Link copied'; setTimeout(() => $('onCopy').textContent = 'Copy invite link', 1800); } catch (e) { onNote('Invite link: ' + url); } };
 $('onCourse').onclick = () => { if (!ON.host) return; const o = ORDER(), k = o[(o.indexOf(COURSE) + 1) % o.length]; if (k === COURSE) return; loadCourse(k, () => { ON.g.c = COURSE; pres({ g: Object.assign({}, ON.g) }); renderLobby(); }); };
 $('onDiff').onclick = () => { if (!ON.host) return; DIFF = DKEYS[(DKEYS.indexOf(DIFF) + 1) % DKEYS.length]; sset('rmg.diff', DIFF); ON.g.d = DIFF; pres({ g: Object.assign({}, ON.g) }); renderLobby(); };
 $('onGo').onclick = () => { audioInit(); hostStart(); };

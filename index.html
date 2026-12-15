@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Roseto Mini Golf</title>
+<title>Mini Golf World Tour</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a121b">
-<meta name="description" content="A 3D mini golf game with a course for each Italian region: Abruzzo and Toscana. Play alone, pass one device around, or play online with friends anywhere.">
+<meta name="description" content="Mini Golf World Tour: a 3D mini golf game that starts in Italy, with courses in Abruzzo and Toscana. Play alone, pass one device around, or play online with friends anywhere.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -168,10 +168,10 @@ table.sc .cur{background:rgba(214,60,106,.22)}
 /* title */
 #title{position:fixed;inset:0;display:none;z-index:5;pointer-events:none;background:linear-gradient(90deg,rgba(4,9,15,.88) 0%,rgba(4,9,15,.55) 34%,transparent 62%)}
 #title.on{display:block;animation:fadein .8s}
-#title .in{position:absolute;left:max(6vw,18px);top:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-start;width:min(500px,calc(100vw - 36px));pointer-events:auto;padding:30px 0;overflow-y:auto;scrollbar-width:none}#title .in>*{flex-shrink:0}#title .in>:first-child{margin-top:auto}#title .in>:last-child{margin-bottom:auto}@media (max-height:860px){.tag{margin-bottom:10px}.cc{padding-top:8px;padding-bottom:8px;min-height:96px}.logo h1{font-size:clamp(48px,6.2vw,76px)}.logo svg{width:60px;height:60px}}
+#title .in{position:absolute;left:max(6vw,18px);top:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-start;width:min(500px,calc(100vw - 36px));pointer-events:auto;padding:30px 0;overflow-y:auto;scrollbar-width:none}#title .in>*{flex-shrink:0}#title .in>:first-child{margin-top:auto}#title .in>:last-child{margin-bottom:auto}@media (max-height:860px){.tag{margin-bottom:10px}.cc{padding-top:8px;padding-bottom:8px;min-height:96px}.logo h1{font-size:clamp(44px,5.6vw,68px)}.logo svg{width:60px;height:60px}}
 .logo{display:flex;gap:18px;align-items:center;margin-bottom:8px;padding-top:12px}
 .logo svg{width:74px;height:74px;flex:none;filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
-.logo h1{margin:0;font:800 clamp(56px,8vw,92px)/.82 var(--hud);letter-spacing:.02em;text-transform:uppercase;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+.logo h1{margin:0;white-space:nowrap;font:800 clamp(48px,6.6vw,80px)/.82 var(--hud);letter-spacing:.02em;text-transform:uppercase;text-shadow:0 6px 30px rgba(0,0,0,.5)}
 .logo h1 small{display:block;font-size:.38em;letter-spacing:.42em;color:var(--gold);margin-top:8px}
 .tag{font:600 22px/1.25 var(--it);font-style:italic;opacity:.9;margin:6px 0 28px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 #names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px 18px 10px}
@@ -226,6 +226,7 @@ button.cc:hover,button.cc:focus-visible{border-color:var(--gold);transform:trans
 <svg width="0" height="0" style="position:absolute">
  <defs>
   <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc94"/><stop offset=".55" stop-color="#e9c46a"/><stop offset="1" stop-color="#b8893a"/></linearGradient>
+  <symbol id="crest-tour" viewBox="0 0 100 100"><path d="M50 3 97 50 50 97 3 50Z" fill="#0d2a45" stroke="url(#gg)" stroke-width="4"/><circle cx="50" cy="52" r="23" fill="#1f6fae"/><g fill="#5fae5a"><path d="M36 38c6-3 11 0 10 5s-7 4-8 9-6 3-7-2 1-9 5-12z"/><path d="M55 33c5 0 9 3 8 7s-6 2-7 6 3 7 0 10-7-1-7-6 2-11 6-17z"/><path d="M60 60c4-1 8 1 7 5s-5 6-8 4-3-8 1-9z"/></g><g fill="none" stroke="#e9f2fb" stroke-opacity=".5" stroke-width="1.4"><circle cx="50" cy="52" r="23"/><ellipse cx="50" cy="52" rx="10" ry="23"/><path d="M27 52h46M30 40h40M30 64h40"/></g><path d="M61 16v30" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M62 16l13 5-13 5z" fill="#d63c6a"/><circle cx="61" cy="48" r="3.2" fill="#fff"/></symbol>
   <symbol id="crest" viewBox="0 0 100 100"><path d="M50 3 97 50 50 97 3 50Z" fill="#0b5c96" stroke="url(#gg)" stroke-width="4"/><path d="M50 14 86 50 50 86 14 50Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/><g fill="#d63c6a"><circle cx="50" cy="44" r="9"/><circle cx="41" cy="51" r="8"/><circle cx="59" cy="51" r="8"/><circle cx="50" cy="57" r="8"/></g><circle cx="50" cy="50" r="5" fill="#f6dc94"/><path d="M50 64v16M50 72c-6-1-9-5-10-9M50 74c6-1 9-5 10-9" stroke="#3f8f4f" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="crest-toscana" viewBox="0 0 100 100"><path d="M50 3 97 50 50 97 3 50Z" fill="#f4efe4" stroke="url(#gg)" stroke-width="4"/><path d="M50 14 86 50 50 86 14 50Z" fill="none" stroke="#c4572e" stroke-opacity=".45" stroke-width="1.5"/><g fill="#c8102e"><path d="M47.5 30h5v34h-5z"/><path d="M50 24c-4 5-4.5 11-2 16h4c2.5-5 2-11-2-16z"/><path d="M47 40c-6-6-15-6-19 1 5-2 10 0 12 5 2 4 5 5 7 5zM53 40c6-6 15-6 19 1-5-2-10 0-12 5-2 4-5 5-7 5z"/><path d="M34 52c-1-5 2-9 6-9-2 3-1 6 1 8zM66 52c1-5-2-9-6-9 2 3 1 6-1 8z"/><path d="M40 54h20v4H40zM43 62c2-3 5-4 7-4s5 1 7 4c-2 0-4 1-5 3h-4c-1-2-3-3-5-3z"/></g></symbol>
   <symbol id="tilebg" viewBox="0 0 100 100"><path d="M50 2 98 50 50 98 2 50Z" fill="currentColor" stroke="url(#gg)" stroke-width="4"/><path d="M50 13 87 50 50 87 13 50Z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/></symbol>
@@ -303,9 +304,9 @@ button.cc:hover,button.cc:focus-visible{border-color:var(--gold);transform:trans
 </div></div>
 
 <div id="title"><div class="in">
- <div class="logo"><svg viewBox="0 0 100 100"><use href="#crest"/></svg><h1>Roseto<small>Mini Golf</small></h1></div>
+ <div class="logo"><svg viewBox="0 0 100 100"><use href="#crest-tour"/></svg><h1>Mini Golf<small>World Tour</small></h1></div>
  <p class="tag" id="ttag">Diciotto buche attraverso l'Abruzzo</p>
- <div class="crs"><div class="crh"><span class="eyebrow">Scegli il campo · Course</span><span class="crn"><button id="crPrev" aria-label="Previous course" title="Previous course ([)">‹</button><button id="crNext" aria-label="Next course" title="Next course (])">›</button></span></div><div id="courses" role="listbox" aria-label="Courses"></div></div>
+ <div class="crs"><div class="crh"><span class="eyebrow">Tappa 1 · Italia · Course</span><span class="crn"><button id="crPrev" aria-label="Previous course" title="Previous course ([)">‹</button><button id="crNext" aria-label="Next course" title="Next course (])">›</button></span></div><div id="courses" role="listbox" aria-label="Courses"></div></div>
  <div class="list">
   <button class="mi" id="bStart">Play 18 holes <small>Par 51</small></button>
   <button class="mi" id="bOnline">Play online <small>Friends, anywhere</small></button>
@@ -342,7 +343,7 @@ button.cc:hover,button.cc:focus-visible{border-color:var(--gold);transform:trans
  <div class="go" style="margin-top:10px"><button class="sub2" id="onBack">Leave</button></div>
 </div></div>
 <div id="fade"></div>
-<div id="load"><div class="c"><svg viewBox="0 0 100 100"><use id="lcrest" href="#crest"/></svg><div class="t" id="lt">Roseto<small>Mini Golf</small></div><div class="b"><i id="lbar"></i></div><div class="s" id="ltxt">Loading engine</div></div></div>
+<div id="load"><div class="c"><svg viewBox="0 0 100 100"><use id="lcrest" href="#crest-tour"/></svg><div class="t" id="lt">Mini Golf<small>World Tour</small></div><div class="b"><i id="lbar"></i></div><div class="s" id="ltxt">Loading engine</div></div></div>
 
 <script src="vendor.js"></script>
 <script>

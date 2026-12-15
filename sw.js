@@ -1,5 +1,5 @@
 // Offline support: on the first visit every file of the game is cached, so it plays with no connection afterwards.
-const CACHE = 'roseto-golf-9d248d385c';
+const CACHE = 'mgwt-5af0aa63c2';
 const FILES = [
   "course.js",
   "fonts.css",

@@ -1,4 +1,4 @@
-/* Roseto Mini Golf: the Toscana world (landscape, landmarks, decorations). Built by game.js through window.TOSCANA3D(api). */
+/* Mini Golf World Tour: the Toscana world (landscape, landmarks, decorations). Built by game.js through window.TOSCANA3D(api). */
 window.TOSCANA3D = function (A) {
 'use strict';
 const { T, C, add, instanced, jitter, rock, ribbon, shapeGeo, waterMat, ctex, std, withN, M, TX, rnd, fbm, lerp, smooth, clamp, holeAng, at3, occ, bake, flags, spinners, occluders, moverMeshes, bells, fountains, BLOBS, vgrad } = A;
@@ -670,7 +670,7 @@ function cena(H) {
     for (const y2 of [1.6, 4.6]) for (const x of [-2.6, 0, 2.6]) { bx(c, MT.dark, 0.7, 1.1, 0.1, x, y2, 3.82); for (const q of [-1, 1]) bx(c, MT.shutter, 0.32, 1.15, 0.1, x + q * 0.52, y2, 3.84); }
     for (const x of [-3, 3]) bx(c, MT.dark, 0.1, 1.1, 0.7, -4.52, 4.6, x * 0.6); bx(c, MT.woodD, 1.4, 2.4, 0.1, 0, 1.2, 3.84 + 0 * 0);
     for (let k = 0; k < 3; k++) bx(c, MT.dark, 0.3, 0.4, 0.1, -3.2 + (k - 1) * 0.7, 9.8, -0.58);
-    const sign = new T.Mesh(new T.PlaneGeometry(6.4, 1.1), new T.MeshStandardMaterial({ roughness: 0.6, map: ctex(512, 88, (cg, w, h) => { cg.fillStyle = '#1d3527'; cg.fillRect(0, 0, w, h); cg.strokeStyle = '#d9a441'; cg.lineWidth = 5; cg.strokeRect(4, 4, w - 8, h - 8); cg.fillStyle = '#f3ede1'; cg.font = '600 40px Jost, sans-serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText('ROSETO MINI GOLF · TOSCANA', w / 2, h / 2 + 2); }) }));
+    const sign = new T.Mesh(new T.PlaneGeometry(6.4, 1.1), new T.MeshStandardMaterial({ roughness: 0.6, map: ctex(512, 88, (cg, w, h) => { cg.fillStyle = '#1d3527'; cg.fillRect(0, 0, w, h); cg.strokeStyle = '#d9a441'; cg.lineWidth = 5; cg.strokeRect(4, 4, w - 8, h - 8); cg.fillStyle = '#f3ede1'; cg.font = '700 30px "Barlow Condensed", Jost, sans-serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText('MINI GOLF WORLD TOUR · TOSCANA', w / 2, h / 2 + 2); }) }));
     sign.position.set(0, 3.2, -3.85); sign.rotation.y = Math.PI; c.add(sign);
     for (let x = -4; x <= 4; x += 2) for (const z of [-4.2, -7.4]) cy(c, MT.woodD, 0.1, 2.8, x, 1.4, z, UC8); for (let x = -4.2; x <= 4.2; x += 0.7) bx(c, MT.woodD, 0.08, 0.08, 3.6, x, 2.85, -5.8);
     const lv = []; for (let x = -4.2; x <= 4.2; x += 0.5) for (let z = -7.4; z <= -4.2; z += 0.6) { const v = wy(c, x, z); if ((x * 31 + z * 17 | 0) % 3) lv.push([v.x, y + 3.05, v.z, 0.45, 0.2, 0.45, x + z]); } instanced(rock(1, 1), M.leaf, lv);

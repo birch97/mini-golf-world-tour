@@ -1,4 +1,4 @@
-/* Roseto Mini Golf: the Toscana course (data and physics shapes; no rendering).
+/* Mini Golf World Tour: the Toscana course (data and physics shapes; no rendering).
    Same lot and units as Roseto: feet, x = east, z = south, origin at the NW corner. */
 (function (root) {
 'use strict';

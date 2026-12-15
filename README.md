@@ -1,6 +1,6 @@
-# Roseto Mini Golf
+# Mini Golf World Tour
 
-A 3D mini golf game that runs in the browser, with a course for each Italian region.
+A 3D mini golf game that runs in the browser. The tour starts in Italy, with a course for each region.
 
 - **Abruzzo**: 18 holes around Roseto degli Abruzzi, par 51.
 - **Toscana**: 18 holes from the Ponte Vecchio to the Palio in Siena, par 52.
